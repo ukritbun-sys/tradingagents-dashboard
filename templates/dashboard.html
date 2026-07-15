@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Desk — TradingAgents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0A0E14;
+    --panel:#10161F;
+    --panel-2:#141B26;
+    --border:#1E2733;
+    --text:#E8EDF2;
+    --muted:#6B7A8D;
+    --cyan:#33D9C6;
+    --buy:#35D07F;
+    --overweight:#8FE3B0;
+    --hold:#F0B429;
+    --underweight:#F2955C;
+    --sell:#F0554F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  /* --- ticker tape signature element --- */
+  .tape-wrap{
+    background:var(--panel-2); border-bottom:1px solid var(--border);
+    overflow:hidden; white-space:nowrap; padding:8px 0;
+  }
+  .tape{
+    display:inline-block; padding-left:100%;
+    animation:scroll-left 40s linear infinite;
+    font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:0.02em;
+  }
+  .tape span{ margin-right:48px; color:var(--muted); }
+  .tape span b{ color:var(--text); font-weight:600; margin-right:6px; }
+  @keyframes scroll-left{
+    0%{ transform:translateX(0); }
+    100%{ transform:translateX(-100%); }
+  }
+
+  header{
+    padding:28px 32px 8px; display:flex; justify-content:space-between; align-items:flex-end;
+    flex-wrap:wrap; gap:12px;
+  }
+  header h1{ margin:0; font-size:22px; font-weight:700; letter-spacing:-0.01em; }
+  header h1 .dot{ color:var(--cyan); }
+  header p{ margin:4px 0 0; color:var(--muted); font-size:13px; }
+  .status{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .pulse{ width:8px; height:8px; border-radius:50%; background:var(--buy); box-shadow:0 0 0 0 rgba(53,208,127,0.6); animation:pulse 2s infinite; }
+  @keyframes pulse{
+    0%{ box-shadow:0 0 0 0 rgba(53,208,127,0.5); }
+    70%{ box-shadow:0 0 0 8px rgba(53,208,127,0); }
+    100%{ box-shadow:0 0 0 0 rgba(53,208,127,0); }
+  }
+
+  main{ padding:16px 32px 48px; max-width:1400px; margin:0 auto; }
+
+  .cards{ display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:24px; }
+  @media (max-width:1000px){ .cards{ grid-template-columns:repeat(4,1fr); } }
+  @media (max-width:600px){ .cards{ grid-template-columns:repeat(2,1fr); } }
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:14px 16px;
+  }
+  .card .label{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; }
+  .card .value{ font-family:'IBM Plex Mono', monospace; font-size:26px; font-weight:600; margin-top:4px; }
+
+  .grid-2{ display:grid; grid-template-columns:1.3fr 1fr; gap:16px; margin-bottom:24px; }
+  @media (max-width:900px){ .grid-2{ grid-template-columns:1fr; } }
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:18px;
+  }
+  .panel h2{ margin:0 0 12px; font-size:14px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .panel select{
+    background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:6px;
+    padding:6px 10px; font-family:'IBM Plex Mono', monospace; font-size:12px; margin-bottom:10px;
+  }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase;
+      letter-spacing:0.06em; padding:8px 10px; border-bottom:1px solid var(--border); }
+  td{ padding:10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr.row{ cursor:pointer; }
+  tr.row:hover{ background:var(--panel-2); }
+  .ticker-cell{ font-family:'IBM Plex Mono', monospace; font-weight:600; }
+
+  .pill{
+    display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600;
+    font-family:'IBM Plex Mono', monospace; letter-spacing:0.03em;
+  }
+  .pill-Buy{ background:rgba(53,208,127,0.15); color:var(--buy); }
+  .pill-Overweight{ background:rgba(143,227,176,0.15); color:var(--overweight); }
+  .pill-Hold{ background:rgba(240,180,41,0.15); color:var(--hold); }
+  .pill-Underweight{ background:rgba(242,149,92,0.15); color:var(--underweight); }
+  .pill-Sell{ background:rgba(240,85,79,0.15); color:var(--sell); }
+
+  .pill-status-open{ background:rgba(107,122,141,0.15); color:var(--muted); }
+  .pill-status-awaiting{ background:rgba(230,180,80,0.15); color:var(--overweight); }
+  .pill-status-noentry{ background:rgba(107,122,141,0.1); color:var(--muted); }
+  .pill-status-win{ background:rgba(53,208,127,0.15); color:var(--buy); }
+  .pill-status-loss{ background:rgba(240,85,79,0.15); color:var(--sell); }
+  .pill-status-expired{ background:rgba(107,122,141,0.15); color:var(--muted); }
+  .pill-status-na{ color:var(--muted); font-size:11px; }
+
+  .levels{ display:flex; gap:24px; margin-bottom:14px; flex-wrap:wrap; }
+  .levels div{ font-family:'IBM Plex Mono', monospace; font-size:12px; }
+  .levels span{ color:var(--muted); margin-right:6px; }
+
+  #refreshPricesBtn:hover{ color:var(--cyan); border-color:var(--cyan); }
+
+  .detail{ display:none; background:var(--panel-2); }
+  .detail.open{ display:table-row; }
+  .detail td{ padding:16px 20px; }
+  .tabs{ display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .tab{
+    background:var(--panel); border:1px solid var(--border); color:var(--muted);
+    padding:5px 12px; border-radius:6px; font-size:11px; cursor:pointer; font-family:'IBM Plex Mono', monospace;
+  }
+  .tab.active{ color:var(--cyan); border-color:var(--cyan); }
+  .detail-body{
+    white-space:pre-wrap; font-family:'IBM Plex Mono', monospace; font-size:12.5px; line-height:1.6;
+    color:var(--text); max-height:340px; overflow-y:auto; padding-right:6px;
+  }
+  .empty{ color:var(--muted); padding:40px; text-align:center; font-size:13px; }
+</style>
+</head>
+<body>
+
+  <div class="tape-wrap"><div id="tape" class="tape"><span class="mono">Waiting for signals…</span></div></div>
+
+  <header>
+    <div>
+      <h1>Signal<span class="dot">·</span>Desk</h1>
+      <p>Read-only research log from TradingAgents — no orders are ever placed by this dashboard.</p>
+    </div>
+    <div class="status"><span class="pulse"></span><span id="lastUpdated" class="mono">loading…</span></div>
+  </header>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Rating Distribution</h2>
+        <canvas id="distChart" height="140"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Ticker Trend</h2>
+        <select id="tickerSelect"></select>
+        <canvas id="trendChart" height="140"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;" id="activeHeading">Active Positions</h2>
+          <div id="activePnlSummary" class="mono" style="font-size:13px; margin-top:4px;"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="entrylessToggle" class="tab" style="cursor:pointer;">Show entry-less</button>
+          <button id="refreshPricesBtn" class="tab" style="cursor:pointer;">Refresh Live Prices</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Run Time</th><th>Ticker</th><th>Trade Date</th><th>Rating</th><th>Entry</th><th>Stop</th><th>Target</th><th>Price</th><th>PNL</th><th>Status</th><th>Model</th></tr>
+        </thead>
+        <tbody id="tbody-active"></tbody>
+      </table>
+      <div id="emptyActive" class="empty" style="display:none;">
+        No open positions with an entry price. Signals without one can't be entry-gated
+        and can never register a win — use "Show entry-less" to see them anyway.
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <h2 id="historyHeading">Order History</h2>
+      <div id="historyPnlSummary" class="mono" style="font-size:13px; margin:-6px 0 12px;"></div>
+      <table>
+        <thead>
+          <tr><th>Settled</th><th>Ticker</th><th>Trade Date</th><th>Rating</th><th>Entry</th><th>Stop</th><th>Target</th><th>Settled At</th><th>PNL</th><th>Outcome</th><th>Model</th></tr>
+        </thead>
+        <tbody id="tbody-history"></tbody>
+      </table>
+      <div id="emptyHistory" class="empty" style="display:none;">
+        No settled trades yet — run <code class="mono">python check_outcomes.py</code> periodically (or via the launchd schedule) to check open positions against live prices.
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <h2 id="otherHeading">Other Signals <span style="text-transform:none; letter-spacing:0; font-weight:400;">(no trackable position — Hold ratings, or no entry/stop/target found)</span></h2>
+      <table>
+        <thead>
+          <tr><th>Run Time</th><th>Ticker</th><th>Trade Date</th><th>Rating</th><th>Model</th></tr>
+        </thead>
+        <tbody id="tbody-other"></tbody>
+      </table>
+      <div id="emptyOther" class="empty" style="display:none;">Nothing here.</div>
+    </div>
+
+    <div id="emptyState" class="empty" style="display:none;">
+      No signals yet. Run <code class="mono">python fetch_signals.py --tickers NVDA,AAPL</code> then refresh.
+    </div>
+  </main>
+
+<script>
+let distChart, trendChart, allRows = [], livePrices = {};
+
+const REPORT_TABS = [
+  ["final_decision", "Final Decision"],
+  ["market_report", "Market"],
+  ["sentiment_report", "Sentiment"],
+  ["news_report", "News"],
+  ["fundamentals_report", "Fundamentals"],
+];
+
+const BULLISH = new Set(["Buy", "Overweight"]);
+const BEARISH = new Set(["Sell", "Underweight"]);
+
+// The agents emit a five-tier scale, but Buy/Overweight settle identically
+// (bullish) and Sell/Underweight settle identically (bearish) — check_outcomes.py
+// only ever asks "which direction". Collapsing the display to three tiers stops
+// the dashboard implying a distinction the tracking logic does not make.
+const RATING_MAP = {
+  'Buy': 'Buy', 'Overweight': 'Buy',
+  'Hold': 'Hold',
+  'Sell': 'Sell', 'Underweight': 'Sell',
+};
+function simplifyRating(rating){
+  return RATING_MAP[rating] || rating;
+}
+
+// Render the live price with a hint of how it sits against the signal's
+// levels. A bare number says little; "83.10 (-2.2% to target)" says whether
+// the thesis is playing out. Colour follows profitability, not direction:
+// green when price has moved the way the signal wants.
+function renderPriceCell(r){
+  const price = livePrices[r.ticker];
+  if(price == null) return '<td class="mono" style="color:var(--muted)">—</td>';
+
+  const bullish = BULLISH.has(r.rating);
+  let colour = 'var(--text)';
+  let note = '';
+
+  if(r.entry_price != null){
+    const move = (price - r.entry_price) / r.entry_price * 100;
+    const favourable = bullish ? move > 0 : move < 0;
+    if(Math.abs(move) >= 0.05) colour = favourable ? 'var(--buy)' : 'var(--sell)';
+    note = `${move >= 0 ? '+' : ''}${move.toFixed(1)}%`;
+  }
+
+  if(r.price_target != null){
+    const toTarget = (r.price_target - price) / price * 100;
+    note = note ? `${note} · ${Math.abs(toTarget).toFixed(1)}% to target`
+                : `${Math.abs(toTarget).toFixed(1)}% to target`;
+  } else if(r.stop_loss != null){
+    const toStop = (r.stop_loss - price) / price * 100;
+    note = note ? `${note} · ${Math.abs(toStop).toFixed(1)}% to stop`
+                : `${Math.abs(toStop).toFixed(1)}% to stop`;
+  }
+
+  const shown = price >= 100 ? price.toFixed(0) : price.toFixed(2);
+  return `<td class="mono" style="color:${colour}">${shown}` +
+         (note ? `<div style="font-size:10px; color:var(--muted); margin-top:2px;">${note}</div>` : '') +
+         `</td>`;
+}
+
+// Illustrative PNL only: assumes every order deploys the same $1,000 notional
+// regardless of ticker or actual sizing. This is a simplification for
+// comparing signal quality across tickers of wildly different share prices
+// (e.g. SNDK ~$1,800 vs IREN ~$40) - it is NOT a claim about real position
+// sizing, which this dashboard has no knowledge of.
+const BET_SIZE = 1000;
+
+function computePnl(row, price){
+  if(row.entry_price == null || price == null) return null;
+  const bullish = BULLISH.has(row.rating);
+  const pctMove = bullish
+    ? (price - row.entry_price) / row.entry_price
+    : (row.entry_price - price) / row.entry_price; // short profits as price falls
+  return BET_SIZE * pctMove;
+}
+
+function formatPnl(pnl){
+  if(pnl == null) return { text: '—', colour: 'var(--muted)' };
+  const colour = pnl > 0 ? 'var(--buy)' : (pnl < 0 ? 'var(--sell)' : 'var(--text)');
+  const sign = pnl >= 0 ? '+' : '-';
+  return { text: `${sign}$${Math.abs(pnl).toFixed(2)}`, colour };
+}
+
+// Active rows: unrealized PNL against the live price - but only once a
+// position is actually open (entered_at set). An "Awaiting Entry" row has no
+// capital deployed yet, so showing a number there would imply a position
+// that doesn't exist.
+// History rows: realized PNL against settled_price, which never changes.
+function renderPnlCell(row, mode){
+  const price = mode === 'history' ? row.settled_price
+              : mode === 'active' ? (row.entered_at ? livePrices[row.ticker] : null)
+              : null;
+  const { text, colour } = formatPnl(computePnl(row, price));
+  return `<td class="mono" style="color:${colour}; font-weight:600;">${text}</td>`;
+}
+
+function computeStatus(row){
+  if(row.outcome === 'win') return {label: 'Win', cls: 'status-win'};
+  if(row.outcome === 'loss') return {label: 'Loss', cls: 'status-loss'};
+  // Neutral by design: no capital was ever deployed (entry was never reached),
+  // so this is not a loss - just a stale trade idea that's been excluded from
+  // win rate the same way "Awaiting Entry" already was before it expired.
+  if(row.outcome === 'expired') return {label: 'Expired', cls: 'status-expired'};
+  // The Trader can decline to open a position even when the Portfolio Manager
+  // rates the name directionally. That disagreement is information, not noise:
+  // the PM likes the company, the Trader doesn't like the entry here.
+  if(row.trader_action === 'Hold') return {label: 'Trader: Hold', cls: 'status-na'};
+  if(row.rating === 'Hold' || (!row.stop_loss && !row.price_target)) return {label: '—', cls: 'status-na'};
+  if(row.entry_price != null && !row.entered_at) return {label: 'Awaiting Entry', cls: 'status-awaiting'};
+  if(row.entry_price == null) return {label: 'Open (no entry set)', cls: 'status-noentry'};
+  return {label: 'Open', cls: 'status-open'};
+}
+
+async function refreshLivePrices(){
+  // Every unsettled signal benefits from a live price, not just those that
+  // happen to carry a level — a stop-only or entry-only signal still wants
+  // to show where the market actually is.
+  const tickers = [...new Set(allRows.filter(r => r.outcome == null).map(r => r.ticker))];
+  if(!tickers.length) return;
+  const btn = document.getElementById('refreshPricesBtn');
+  btn.textContent = 'Fetching…';
+  try{
+    const res = await fetch('/api/live_prices?tickers=' + tickers.join(','));
+    livePrices = await res.json();
+  } catch(e){ console.error(e); }
+  btn.textContent = 'Refresh Live Prices';
+  render(allRows);
+}
+
+async function loadData(){
+  const res = await fetch('/api/signals');
+  const rows = await res.json();
+  allRows = rows;
+  render(rows);
+  document.getElementById('lastUpdated').textContent = 'updated ' + new Date().toLocaleTimeString();
+}
+
+// Whether entry-less signals are shown. A signal with no entry_price cannot be
+// entry-gated, so check_outcomes.py evaluates its stop from trade_date — which
+// is meaningless for a short (whose stop must sit above market) and marginal
+// for a long. They also lack a target, so they can never register a Win. They
+// are hidden by default rather than deleted: the analyst reasoning is still in
+// signals.db and worth keeping.
+let showEntryless = false;
+
+function hasEntry(r){
+  return r.entry_price != null;
+}
+
+function isTrackable(r){
+  return r.rating !== 'Hold' && (r.stop_loss != null || r.price_target != null);
+}
+
+function render(rows){
+  document.getElementById('emptyState').style.display = rows.length ? 'none' : 'block';
+  renderTape(rows);
+  // Cards and charts summarise everything that exists, not just what's shown.
+  // Hiding rows is a display choice; it must not quietly change the win rate.
+  renderCards(rows);
+
+  const visible = showEntryless ? rows : rows.filter(r => hasEntry(r) || r.outcome != null);
+  const hiddenCount = rows.length - visible.length;
+
+  const activeRows = visible.filter(r => r.outcome == null && isTrackable(r));
+  const historyRows = visible.filter(r => r.outcome === 'win' || r.outcome === 'loss' || r.outcome === 'expired')
+    .slice().sort((a, b) => (b.settled_at || '').localeCompare(a.settled_at || ''));
+  const otherRows = visible.filter(r => r.outcome == null && !isTrackable(r));
+
+  document.getElementById('activeHeading').textContent = `Active Positions (${activeRows.length})`;
+  document.getElementById('historyHeading').textContent = `Order History (${historyRows.length})`;
+
+  // Total PNL across currently OPEN positions only (entered, not yet settled).
+  // "Awaiting Entry" rows have no capital deployed yet, so they're correctly
+  // excluded here the same way renderPnlCell excludes them per-row.
+  const openRows = activeRows.filter(r => r.entered_at != null);
+  const openPnls = openRows.map(r => computePnl(r, livePrices[r.ticker])).filter(p => p != null);
+  const activeSummaryEl = document.getElementById('activePnlSummary');
+  if(openPnls.length === 0){
+    activeSummaryEl.textContent = openRows.length
+      ? 'Total PNL: — (refresh live prices)'
+      : 'No open positions yet';
+    activeSummaryEl.style.color = 'var(--muted)';
+  } else {
+    const totalOpenPnl = openPnls.reduce((a, b) => a + b, 0);
+    const { text, colour } = formatPnl(totalOpenPnl);
+    activeSummaryEl.textContent = `Total PNL: ${text}  (${openPnls.length} open position${openPnls.length === 1 ? '' : 's'} @ $${BET_SIZE.toLocaleString()} each)`;
+    activeSummaryEl.style.color = colour;
+  }
+
+  // Realized PNL across settled trades - the natural complement to the
+  // unrealized total above, using the same $1,000-per-order assumption.
+  const historyPnls = historyRows.map(r => computePnl(r, r.settled_price)).filter(p => p != null);
+  const historySummaryEl = document.getElementById('historyPnlSummary');
+  if(historyPnls.length === 0){
+    historySummaryEl.textContent = '';
+  } else {
+    const totalHistoryPnl = historyPnls.reduce((a, b) => a + b, 0);
+    const { text, colour } = formatPnl(totalHistoryPnl);
+    historySummaryEl.textContent = `Total realized PNL: ${text}  (${historyPnls.length} settled @ $${BET_SIZE.toLocaleString()} each)`;
+    historySummaryEl.style.color = colour;
+  }
+
+  const toggle = document.getElementById('entrylessToggle');
+  if(toggle){
+    toggle.textContent = showEntryless
+      ? `Hide ${rows.filter(r => !hasEntry(r) && r.outcome == null).length} entry-less`
+      : (hiddenCount ? `Show ${hiddenCount} entry-less` : 'No entry-less signals');
+    toggle.style.display = (hiddenCount || showEntryless) ? '' : 'none';
+  }
+
+  renderSection('tbody-active', 'emptyActive', activeRows, 'active');
+  renderSection('tbody-history', 'emptyHistory', historyRows, 'history');
+  renderSection('tbody-other', 'emptyOther', otherRows, 'other');
+
+  renderDistChart(rows);
+  renderTickerSelect(rows);
+}
+
+function renderTape(rows){
+  const tape = document.getElementById('tape');
+  if(!rows.length){ tape.innerHTML = '<span class="mono">No signals logged yet</span>'; return; }
+  const latest = rows.slice(0, 20);
+  tape.innerHTML = latest.map(r =>
+    `<span><b>${r.ticker}</b>${r.rating} · ${r.trade_date}</span>`
+  ).join('');
+}
+
+function renderCards(rows){
+  const counts = {Buy:0, Hold:0, Sell:0};
+  rows.forEach(r => { const s = simplifyRating(r.rating); if(counts[s] !== undefined) counts[s]++; });
+
+  const wins = rows.filter(r => r.outcome === 'win').length;
+  const losses = rows.filter(r => r.outcome === 'loss').length;
+  const settled = wins + losses;
+  const winRate = settled ? Math.round((wins / settled) * 100) : null;
+  const winRateSub = settled ? `${wins}W / ${losses}L` : 'no settled trades yet';
+
+  // A signal can only ever produce a Win if it has a price target. Without one
+  // it can only Loss or sit Open forever, which silently skews win rate. Surface
+  // that count so the denominator is never a mystery.
+  const trackable = rows.filter(r =>
+    r.rating !== 'Hold' && r.price_target != null && (r.entry_price != null || r.stop_loss != null)
+  ).length;
+
+  const cards = [
+    ['Total Signals', rows.length, 'var(--text)', null],
+    ['Win Rate', winRate === null ? '—' : `${winRate}%`, winRate === null ? 'var(--muted)' : (winRate >= 50 ? 'var(--buy)' : 'var(--sell)'), winRateSub],
+    ['Can Win', trackable, trackable ? 'var(--text)' : 'var(--muted)', 'have a price target'],
+    ['Buy', counts.Buy, 'var(--buy)', null],
+    ['Hold', counts.Hold, 'var(--hold)', null],
+    ['Sell', counts.Sell, 'var(--sell)', null],
+  ];
+  document.getElementById('cards').innerHTML = cards.map(([label, value, color, sub]) =>
+    `<div class="card"><div class="label">${label}</div><div class="value" style="color:${color}">${value}</div>${sub ? `<div class="label" style="margin-top:4px; text-transform:none; letter-spacing:0;">${sub}</div>` : ''}</div>`
+  ).join('');
+}
+
+function renderSection(tbodyId, emptyId, rows, mode){
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = '';
+  document.getElementById(emptyId).style.display = rows.length ? 'none' : 'block';
+
+  rows.forEach((r, i) => {
+    const status = computeStatus(r);
+    const tr = document.createElement('tr');
+    tr.className = 'row';
+
+    if(mode === 'active'){
+      tr.innerHTML = `
+        <td class="mono">${r.run_timestamp}</td>
+        <td class="ticker-cell">${r.ticker}</td>
+        <td class="mono">${r.trade_date}</td>
+        <td><span class="pill pill-${simplifyRating(r.rating)}" title="${r.rating}">${simplifyRating(r.rating)}</span></td>
+        <td class="mono">${r.entry_price ?? '—'}</td>
+        <td class="mono">${r.stop_loss ?? '—'}</td>
+        <td class="mono">${r.price_target ?? '—'}</td>
+        ${renderPriceCell(r)}
+        ${renderPnlCell(r, 'active')}
+        <td><span class="pill pill-${status.cls}">${status.label}</span></td>
+        <td class="mono">${r.llm_provider || ''} / ${r.deep_model || ''}</td>
+      `;
+    } else if(mode === 'history'){
+      tr.innerHTML = `
+        <td class="mono">${r.settled_at || ''}</td>
+        <td class="ticker-cell">${r.ticker}</td>
+        <td class="mono">${r.trade_date}</td>
+        <td><span class="pill pill-${simplifyRating(r.rating)}" title="${r.rating}">${simplifyRating(r.rating)}</span></td>
+        <td class="mono">${r.entry_price ?? '—'}</td>
+        <td class="mono">${r.stop_loss ?? '—'}</td>
+        <td class="mono">${r.price_target ?? '—'}</td>
+        <td class="mono">${r.settled_price ?? '—'}</td>
+        ${renderPnlCell(r, 'history')}
+        <td><span class="pill pill-${status.cls}">${status.label}</span></td>
+        <td class="mono">${r.llm_provider || ''} / ${r.deep_model || ''}</td>
+      `;
+    } else {
+      tr.innerHTML = `
+        <td class="mono">${r.run_timestamp}</td>
+        <td class="ticker-cell">${r.ticker}</td>
+        <td class="mono">${r.trade_date}</td>
+        <td><span class="pill pill-${simplifyRating(r.rating)}" title="${r.rating}">${simplifyRating(r.rating)}</span></td>
+        <td class="mono">${r.llm_provider || ''} / ${r.deep_model || ''}</td>
+      `;
+    }
+    const colspan = mode === 'other' ? 5 : 11;
+
+    const levels = [];
+    if(r.entry_price != null) levels.push(`<div><span>Entry</span>${r.entry_price}</div>`);
+    if(r.entry_price != null) levels.push(`<div><span>Entry Status</span>${r.entered_at ? `Reached ${r.entered_at}` : 'Not yet reached'}</div>`);
+    if(r.stop_loss != null) levels.push(`<div><span>Stop Loss</span>${r.stop_loss}</div>`);
+    if(r.price_target != null) levels.push(`<div><span>Target</span>${r.price_target}</div>`);
+    if(r.time_horizon) levels.push(`<div><span>Horizon</span>${r.time_horizon}</div>`);
+    if(r.outcome) levels.push(`<div><span>Settled</span>${r.outcome.toUpperCase()} @ ${r.settled_price} (${r.settled_at})</div>`);
+    else if(livePrices[r.ticker] != null) levels.push(`<div><span>Live Price</span>${livePrices[r.ticker]}</div>`);
+
+    const detailId = `detail-${mode}-${i}`;
+    const bodyId = `body-${mode}-${i}`;
+    const detail = document.createElement('tr');
+    detail.className = 'detail';
+    detail.id = detailId;
+    detail.innerHTML = `<td colspan="${colspan}">
+      ${levels.length ? `<div class="levels">${levels.join('')}</div>` : '<div class="levels"><span class="pill-status-na">No entry/stop/target levels found for this signal.</span></div>'}
+      <div class="tabs">${REPORT_TABS.map(([key,label],j) =>
+        `<span class="tab ${j===0?'active':''}" data-key="${key}" data-idx="${i}" data-body="${bodyId}">${label}</span>`).join('')}</div>
+      <div class="detail-body" id="${bodyId}">${escapeHtml(r.final_decision || 'No reasoning captured.')}</div>
+    </td>`;
+    tr.addEventListener('click', () => detail.classList.toggle('open'));
+    tbody.appendChild(tr);
+    tbody.appendChild(detail);
+    detail.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = tab.dataset.key, bodyEl = tab.dataset.body;
+        detail.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(bodyEl).innerHTML = escapeHtml(r[key] || 'No data for this section.');
+      });
+    });
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderDistChart(rows){
+  const counts = {Buy:0, Hold:0, Sell:0};
+  rows.forEach(r => { const s = simplifyRating(r.rating); if(counts[s] !== undefined) counts[s]++; });
+  const ctx = document.getElementById('distChart');
+  const data = {
+    labels:Object.keys(counts),
+    datasets:[{
+      data:Object.values(counts),
+      backgroundColor:['#35D07F','#F0B429','#F0554F'],
+      borderRadius:6,
+    }]
+  };
+  if(distChart) distChart.destroy();
+  distChart = new Chart(ctx, {
+    type:'bar', data,
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6B7A8D', font:{family:'IBM Plex Mono', size:11}}, grid:{color:'#1E2733'}},
+        y:{ticks:{color:'#6B7A8D', stepSize:1}, grid:{color:'#1E2733'}}
+      }
+    }
+  });
+}
+
+function renderTickerSelect(rows){
+  const select = document.getElementById('tickerSelect');
+  const tickers = [...new Set(rows.map(r => r.ticker))];
+  const prev = select.value;
+  select.innerHTML = tickers.map(t => `<option value="${t}">${t}</option>`).join('');
+  if(tickers.includes(prev)) select.value = prev;
+  select.onchange = () => renderTrendChart(select.value);
+  if(tickers.length) renderTrendChart(select.value || tickers[0]);
+  else if(trendChart) trendChart.destroy();
+}
+
+function renderTrendChart(ticker){
+  const rows = allRows.filter(r => r.ticker === ticker).slice().reverse();
+  const ctx = document.getElementById('trendChart');
+  const data = {
+    labels:rows.map(r => r.trade_date),
+    datasets:[{
+      label:ticker,
+      data:rows.map(r => r.score),
+      borderColor:'#33D9C6',
+      backgroundColor:'rgba(51,217,198,0.15)',
+      fill:true, tension:0.3, pointRadius:3,
+    }]
+  };
+  if(trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type:'line', data,
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{min:-2, max:2, ticks:{
+            color:'#6B7A8D', stepSize:1,
+            callback:(v) => ({2:'Buy',1:'Overwt',0:'Hold',[-1]:'Underwt',[-2]:'Sell'}[v] ?? v)
+          }, grid:{color:'#1E2733'}},
+        x:{ticks:{color:'#6B7A8D', font:{family:'IBM Plex Mono', size:11}}, grid:{color:'#1E2733'}}
+      }
+    }
+  });
+}
+
+document.getElementById('refreshPricesBtn').addEventListener('click', refreshLivePrices);
+document.getElementById('entrylessToggle').addEventListener('click', () => {
+  showEntryless = !showEntryless;
+  render(allRows);
+});
+
+// Prices on first paint so the Price column isn't empty on arrival. The 30s
+// poll only re-reads signals.db (cheap); prices stay manual after this,
+// since each refresh hits yfinance once per ticker.
+loadData().then(refreshLivePrices);
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>
