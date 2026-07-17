@@ -131,6 +131,75 @@
     color:var(--text); max-height:340px; overflow-y:auto; padding-right:6px;
   }
   .empty{ color:var(--muted); padding:40px; text-align:center; font-size:13px; }
+
+  .nav-tabs{ display:flex; gap:8px; padding:16px 32px 0; }
+  .nav-tab{
+    background:var(--panel); border:1px solid var(--border); color:var(--muted);
+    padding:8px 18px; border-radius:8px 8px 0 0; font-size:13px; font-weight:600;
+    cursor:pointer; font-family:'Space Grotesk', sans-serif; letter-spacing:0.02em;
+  }
+  .nav-tab.active{ color:var(--cyan); border-color:var(--cyan); background:var(--panel-2); }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  .sub-nav-tabs{ display:flex; gap:6px; margin-bottom:16px; }
+  .sub-nav-tab{
+    background:transparent; border:1px solid var(--border); color:var(--muted);
+    padding:6px 14px; border-radius:999px; font-size:12px; font-weight:600;
+    cursor:pointer; font-family:'Space Grotesk', sans-serif; letter-spacing:0.02em;
+  }
+  .sub-nav-tab.active{ color:var(--bg); border-color:var(--cyan); background:var(--cyan); }
+  .subview{ display:none; }
+  .subview.active{ display:block; }
+
+  .pill-A{ background:rgba(53,208,127,0.15); color:var(--buy); }
+  .pill-B{ background:rgba(143,227,176,0.15); color:var(--overweight); }
+  .pill-C{ background:rgba(240,180,41,0.15); color:var(--hold); }
+  .pill-D{ background:rgba(242,149,92,0.15); color:var(--underweight); }
+  .pill-F{ background:rgba(240,85,79,0.15); color:var(--sell); }
+  .pill-rec-keep{ background:rgba(53,208,127,0.15); color:var(--buy); }
+  .pill-rec-replace{ background:rgba(240,180,41,0.15); color:var(--hold); }
+  .pill-rec-retire{ background:rgba(240,85,79,0.15); color:var(--sell); }
+  .pill-conf-high{ background:rgba(53,208,127,0.15); color:var(--buy); }
+  .pill-conf-medium{ background:rgba(240,180,41,0.15); color:var(--hold); }
+  .pill-conf-low{ background:rgba(107,122,141,0.15); color:var(--muted); }
+
+  .notice{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; font-size:13px; color:var(--muted); margin-bottom:16px; line-height:1.6;
+  }
+  .agent-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:12px; }
+  .agent-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px;
+  }
+  .agent-card .agent-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .agent-card .agent-name{ font-weight:600; font-size:14px; }
+  .agent-card .sample{ font-weight:400; color:var(--muted); font-size:11px; margin-left:8px; }
+  .agent-card .field{ font-size:12px; margin-top:8px; line-height:1.5; }
+  .agent-card .field b{ color:var(--muted); display:block; font-size:10px; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:2px; font-weight:500; }
+  .opt-agent-card{ border-color:var(--cyan); background:linear-gradient(180deg, rgba(51,217,198,0.08), var(--panel)); grid-column:1 / -1; }
+
+  .stage-label{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  .team-cb-label{ display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; }
+
+  .team-card-head{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .team-card-name{ font-weight:600; font-size:15px; }
+  .team-card-badges{ display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+  .team-card-stats{ display:flex; gap:20px; margin-top:12px; font-family:'IBM Plex Mono', monospace; font-size:12px; }
+  .team-card-stats .muted{ color:var(--muted); }
+
+  .activity-feed{ display:flex; flex-direction:column; gap:8px; }
+  .activity-row{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:12px 16px; cursor:pointer;
+  }
+  .activity-row:hover{ background:var(--panel-2); }
+  .activity-top{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .activity-top .spacer{ flex:1; }
+  .activity-blurb{ font-size:12.5px; color:var(--text); margin-top:6px; line-height:1.5; }
+  .activity-meta{ display:flex; gap:16px; margin-top:8px; font-size:11px; color:var(--muted); font-family:'IBM Plex Mono', monospace; }
+  .activity-detail{ display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .activity-detail.open{ display:block; }
 </style>
 </head>
 <body>
@@ -140,21 +209,30 @@
   <header>
     <div>
       <h1>Signal<span class="dot">·</span>Desk</h1>
-      <p>Read-only research log from TradingAgents — no orders are ever placed by this dashboard.</p>
+      <p data-i18n="subtitle">Read-only research log from TradingAgents — no orders are ever placed by this dashboard.</p>
     </div>
-    <div class="status"><span class="pulse"></span><span id="lastUpdated" class="mono">loading…</span></div>
+    <div class="status">
+      <button id="langToggle" class="tab" style="cursor:pointer;">中文</button>
+      <span class="pulse"></span><span id="lastUpdated" class="mono">loading…</span>
+    </div>
   </header>
 
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-view="signals" data-i18n="nav_signals">Signals</div>
+    <div class="nav-tab" data-view="aitrader" data-i18n="nav_aitrader">AI Trader</div>
+  </div>
+
   <main>
+    <section id="view-signals" class="view active">
     <div class="cards" id="cards"></div>
 
     <div class="grid-2">
       <div class="panel">
-        <h2>Rating Distribution</h2>
+        <h2 data-i18n="rating_distribution">Rating Distribution</h2>
         <canvas id="distChart" height="140"></canvas>
       </div>
       <div class="panel">
-        <h2>Ticker Trend</h2>
+        <h2 data-i18n="ticker_trend">Ticker Trend</h2>
         <select id="tickerSelect"></select>
         <canvas id="trendChart" height="140"></canvas>
       </div>
@@ -167,20 +245,22 @@
           <div id="activePnlSummary" class="mono" style="font-size:13px; margin-top:4px;"></div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button id="entrylessToggle" class="tab" style="cursor:pointer;">Show entry-less</button>
-          <button id="refreshPricesBtn" class="tab" style="cursor:pointer;">Refresh Live Prices</button>
+          <button id="entrylessToggle" class="tab" style="cursor:pointer;" data-i18n="show_entryless">Show entry-less</button>
+          <button id="refreshPricesBtn" class="tab" style="cursor:pointer;" data-i18n="refresh_prices">Refresh Live Prices</button>
         </div>
       </div>
       <table>
         <thead>
-          <tr><th>Run Time</th><th>Ticker</th><th>Trade Date</th><th>Rating</th><th>Entry</th><th>Stop</th><th>Target</th><th>Price</th><th>PNL</th><th>Status</th><th>Model</th></tr>
+          <tr>
+            <th data-i18n="th_run_time">Run Time</th><th data-i18n="th_ticker">Ticker</th><th data-i18n="th_trade_date">Trade Date</th>
+            <th data-i18n="th_rating">Rating</th><th data-i18n="th_entry">Entry</th><th data-i18n="th_stop">Stop</th>
+            <th data-i18n="th_target">Target</th><th data-i18n="th_price">Price</th><th data-i18n="th_pnl">PNL</th>
+            <th data-i18n="th_status">Status</th><th data-i18n="th_model">Model</th>
+          </tr>
         </thead>
         <tbody id="tbody-active"></tbody>
       </table>
-      <div id="emptyActive" class="empty" style="display:none;">
-        No open positions with an entry price. Signals without one can't be entry-gated
-        and can never register a win — use "Show entry-less" to see them anyway.
-      </div>
+      <div id="emptyActive" class="empty" style="display:none;" data-i18n-html="empty_active_html"></div>
     </div>
 
     <div class="panel" style="margin-top:16px;">
@@ -188,40 +268,369 @@
       <div id="historyPnlSummary" class="mono" style="font-size:13px; margin:-6px 0 12px;"></div>
       <table>
         <thead>
-          <tr><th>Settled</th><th>Ticker</th><th>Trade Date</th><th>Rating</th><th>Entry</th><th>Stop</th><th>Target</th><th>Settled At</th><th>PNL</th><th>Outcome</th><th>Model</th></tr>
+          <tr>
+            <th data-i18n="th_settled">Settled</th><th data-i18n="th_ticker">Ticker</th><th data-i18n="th_trade_date">Trade Date</th>
+            <th data-i18n="th_rating">Rating</th><th data-i18n="th_entry">Entry</th><th data-i18n="th_stop">Stop</th>
+            <th data-i18n="th_target">Target</th><th data-i18n="th_settled_at">Settled At</th><th data-i18n="th_pnl">PNL</th>
+            <th data-i18n="th_outcome">Outcome</th><th data-i18n="th_model">Model</th>
+          </tr>
         </thead>
         <tbody id="tbody-history"></tbody>
       </table>
-      <div id="emptyHistory" class="empty" style="display:none;">
-        No settled trades yet — run <code class="mono">python check_outcomes.py</code> periodically (or via the launchd schedule) to check open positions against live prices.
-      </div>
+      <div id="emptyHistory" class="empty" style="display:none;" data-i18n-html="empty_history_html"></div>
     </div>
 
     <div class="panel" style="margin-top:16px;">
-      <h2 id="otherHeading">Other Signals <span style="text-transform:none; letter-spacing:0; font-weight:400;">(no trackable position — Hold ratings, or no entry/stop/target found)</span></h2>
+      <h2><span data-i18n="other_signals_heading">Other Signals</span> <span style="text-transform:none; letter-spacing:0; font-weight:400;" data-i18n="other_signals_note">(no trackable position — Hold ratings, or no entry/stop/target found)</span></h2>
       <table>
         <thead>
-          <tr><th>Run Time</th><th>Ticker</th><th>Trade Date</th><th>Rating</th><th>Model</th></tr>
+          <tr>
+            <th data-i18n="th_run_time">Run Time</th><th data-i18n="th_ticker">Ticker</th><th data-i18n="th_trade_date">Trade Date</th>
+            <th data-i18n="th_rating">Rating</th><th data-i18n="th_model">Model</th>
+          </tr>
         </thead>
         <tbody id="tbody-other"></tbody>
       </table>
-      <div id="emptyOther" class="empty" style="display:none;">Nothing here.</div>
+      <div id="emptyOther" class="empty" style="display:none;" data-i18n="empty_other">Nothing here.</div>
     </div>
 
-    <div id="emptyState" class="empty" style="display:none;">
-      No signals yet. Run <code class="mono">python fetch_signals.py --tickers NVDA,AAPL</code> then refresh.
-    </div>
+    <div id="emptyState" class="empty" style="display:none;" data-i18n-html="empty_state_html"></div>
+    </section>
+
+    <section id="view-aitrader" class="view">
+      <div class="sub-nav-tabs">
+        <div class="sub-nav-tab active" data-subview="teams" data-i18n="subnav_teams">Teams</div>
+        <div class="sub-nav-tab" data-subview="report" data-i18n="subnav_report">Report</div>
+      </div>
+
+      <div id="subview-teams" class="subview active">
+        <div class="panel">
+          <h2 data-i18n="build_new_team">Build a New Team</h2>
+          <div style="margin-bottom:14px;">
+            <input type="text" id="teamNameInput" class="mono" data-i18n-placeholder="team_name_placeholder"
+              placeholder="Team name" style="background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:13px; width:100%; max-width:320px;">
+          </div>
+          <div class="stage-label" data-i18n="stage1_label">Stage 1 — Analysts (choose at least one)</div>
+          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;">
+            <label class="team-cb-label">
+              <input type="checkbox" class="team-analyst-cb" value="market" checked> <span data-i18n="analyst_market">Market Analyst</span>
+            </label>
+            <label class="team-cb-label">
+              <input type="checkbox" class="team-analyst-cb" value="social" checked> <span data-i18n="analyst_social">Sentiment Analyst</span>
+            </label>
+            <label class="team-cb-label">
+              <input type="checkbox" class="team-analyst-cb" value="news" checked> <span data-i18n="analyst_news">News Analyst</span>
+            </label>
+            <label class="team-cb-label">
+              <input type="checkbox" class="team-analyst-cb" value="fundamentals" checked> <span data-i18n="analyst_fundamentals">Fundamentals Analyst</span>
+            </label>
+          </div>
+          <div class="stage-label" data-i18n="stages_2to7_label">Stages 2-7 — always included by default</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+            <span class="pill" style="background:var(--panel-2); color:var(--muted);" data-i18n="stage_researchers">Bull/Bear Researcher</span>
+            <span class="pill" style="background:var(--panel-2); color:var(--muted);" data-i18n="stage_research_manager">Research Manager</span>
+            <span class="pill" style="background:var(--panel-2); color:var(--muted);" data-i18n="stage_trader">Trader</span>
+            <span class="pill" style="background:var(--panel-2); color:var(--muted);" data-i18n="stage_risk_debate">Risk Debate</span>
+            <span class="pill" style="background:var(--panel-2); color:var(--muted);" data-i18n="stage_portfolio_manager">Portfolio Manager</span>
+            <span class="pill" style="background:rgba(51,217,198,0.18); color:var(--cyan);" data-i18n="stage_optimization_agent">Optimization Agent</span>
+          </div>
+          <button id="buildTeamBtn" class="tab" style="cursor:pointer;" data-i18n="build_team_btn">Build Team</button>
+          <div id="buildTeamError" style="color:var(--sell); font-size:12px; margin-top:10px; display:none;"></div>
+        </div>
+
+        <div id="teamsList" style="margin-top:16px;"></div>
+        <div id="teamsListEmpty" class="empty" style="display:none;" data-i18n="no_teams_yet">No teams yet.</div>
+
+        <div class="panel" style="margin-top:16px;">
+          <h2 data-i18n="assets_in_focus">Assets in Focus</h2>
+          <div id="assetNotice" class="notice" style="display:none;"></div>
+          <div style="margin-bottom:10px;">
+            <button id="refreshAssetPricesBtn" class="tab" style="cursor:pointer;" data-i18n="refresh_prices">Refresh Live Prices</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="th_ticker">Ticker</th><th data-i18n="th_company">Company</th><th data-i18n="th_industry">Industry</th>
+                <th data-i18n="th_confidence">Confidence</th><th data-i18n="th_mktcap">Mkt Cap</th><th data-i18n="th_beta">Beta</th>
+                <th data-i18n="th_live_price">Live Price</th><th data-i18n="th_catalyst">Catalyst</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-assets"></tbody>
+          </table>
+          <div id="assetEmpty" class="empty" style="display:none;" data-i18n-html="empty_asset_html"></div>
+        </div>
+      </div>
+
+      <div id="subview-report" class="subview">
+        <div id="reportNotice" class="notice" style="display:none;"></div>
+        <div class="cards" id="reportCards"></div>
+
+        <div class="panel" style="margin-top:16px;">
+          <h2 data-i18n="individual_reports">Individual Stock Reports</h2>
+          <div id="activity-report"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
 <script>
 let distChart, trendChart, allRows = [], livePrices = {};
+let lastTeamReview = null, lastAssetRows = [];
+let teamDefs = [];
+// name (or '__default__' for untagged runs) -> last fetched TeamReview.
+let teamDetailCache = {};
+// name (or '__default__') -> whether that team's detail is expanded.
+let teamsExpanded = {};
+
+// Stage 1 is the only part of a team that's actually configurable — see
+// tradingagents/graph/setup.py. Value must match TradingAgentsGraph's
+// selected_analysts keys exactly (note: "social", not "sentiment").
+const ANALYST_OPTIONS = [
+  { key: 'market', labelKey: 'analyst_market' },
+  { key: 'social', labelKey: 'analyst_social' },
+  { key: 'news', labelKey: 'analyst_news' },
+  { key: 'fundamentals', labelKey: 'analyst_fundamentals' },
+];
+// Stages 2-7: fixed for every team, shown as read-only badges.
+const FIXED_STAGES = [
+  'stage_researchers', 'stage_research_manager', 'stage_trader',
+  'stage_risk_debate', 'stage_portfolio_manager', 'stage_optimization_agent',
+];
+let LANG = localStorage.getItem('lang') || 'en';
+
+// Illustrative PNL only: assumes every order deploys the same $1,000 notional
+// regardless of ticker or actual sizing. This is a simplification for
+// comparing signal quality across tickers of wildly different share prices
+// (e.g. SNDK ~$1,800 vs IREN ~$40) - it is NOT a claim about real position
+// sizing, which this dashboard has no knowledge of.
+const BET_SIZE = 1000;
+
+// Fixed 12-role roster — translated here as static UI chrome rather than
+// re-translating the same 12 strings via LLM on every optimization run.
+const AGENT_NAME_ZH = {
+  'Market Analyst': '市场分析师', 'Sentiment Analyst': '情绪分析师',
+  'News Analyst': '新闻分析师', 'Fundamentals Analyst': '基本面分析师',
+  'Bull Researcher': '多头研究员', 'Bear Researcher': '空头研究员',
+  'Research Manager': '研究经理', 'Trader': '交易员',
+  'Aggressive Analyst': '激进分析师', 'Conservative Analyst': '保守分析师',
+  'Neutral Analyst': '中立分析师', 'Portfolio Manager': '投资组合经理',
+};
+const RATING_ZH = { Buy: '买入', Overweight: '增持', Hold: '持有', Underweight: '减持', Sell: '卖出' };
+
+// UI chrome only — labels, headers, buttons, empty-state hints. AI-generated
+// content (reports, feedback, catalyst summaries) is translated separately,
+// per-row, by translate.py at ingestion time (see zhField() below) and falls
+// back to English when no translation was saved for that row.
+const T = {
+  en: {
+    subtitle: 'Read-only research log from TradingAgents — no orders are ever placed by this dashboard.',
+    nav_signals: 'Signals', nav_aitrader: 'AI Trader',
+    subnav_teams: 'Teams', subnav_report: 'Report',
+    lang_button: '中文',
+    rating_distribution: 'Rating Distribution', ticker_trend: 'Ticker Trend',
+    show_entryless: 'Show entry-less',
+    hide_entryless: (n) => `Hide ${n} entry-less`,
+    show_entryless_n: (n) => `Show ${n} entry-less`,
+    no_entryless: 'No entry-less signals',
+    refresh_prices: 'Refresh Live Prices', fetching: 'Fetching…',
+    th_run_time: 'Run Time', th_ticker: 'Ticker', th_trade_date: 'Trade Date', th_rating: 'Rating',
+    th_entry: 'Entry', th_stop: 'Stop', th_target: 'Target', th_price: 'Price', th_pnl: 'PNL',
+    th_status: 'Status', th_model: 'Model', th_settled: 'Settled', th_settled_at: 'Settled At', th_outcome: 'Outcome',
+    th_company: 'Company', th_industry: 'Industry', th_confidence: 'Confidence', th_mktcap: 'Mkt Cap',
+    th_beta: 'Beta', th_catalyst: 'Catalyst',
+    empty_active_html: 'No open positions with an entry price. Signals without one can\'t be entry-gated and can never register a win — use "Show entry-less" to see them anyway.',
+    empty_history_html: 'No settled trades yet — run <code class="mono">python check_outcomes.py</code> periodically (or via the launchd schedule) to check open positions against live prices.',
+    empty_other: 'Nothing here.',
+    empty_state_html: 'No signals yet. Run <code class="mono">python fetch_signals.py --tickers NVDA,AAPL</code> then refresh.',
+    other_signals_heading: 'Other Signals',
+    other_signals_note: '(no trackable position — Hold ratings, or no entry/stop/target found)',
+    assets_in_focus: 'Assets in Focus',
+    portfolio_overview: 'Portfolio Overview',
+    individual_reports: 'Individual Stock Reports',
+    opt_agent_name: 'Optimization Agent', opt_agent_badge: 'Reviews the team',
+    field_last_run: 'Last Run', field_sample_size: 'Decisions Reviewed',
+    field_overview: 'Overview', field_insufficient: 'Insufficient Data',
+    empty_team_html: 'No team review yet. Run <code class="mono">python run_optimization.py</code> then refresh.',
+    empty_asset_html: 'No shortlist yet. Run <code class="mono">python run_screening.py</code> then refresh.',
+    active_positions: (n) => `Active Positions (${n})`,
+    order_history: (n) => `Order History (${n})`,
+    no_signals_logged: 'No signals logged yet',
+    total_pnl_refresh: 'Total PNL: — (refresh live prices)',
+    no_open_positions: 'No open positions yet',
+    total_pnl: (text, n) => `Total PNL: ${text}  (${n} open position${n === 1 ? '' : 's'} @ $${BET_SIZE.toLocaleString()} each)`,
+    total_realized_pnl: (text, n) => `Total realized PNL: ${text}  (${n} settled @ $${BET_SIZE.toLocaleString()} each)`,
+    total_signals: 'Total Signals', win_rate: 'Win Rate', can_win: 'Can Win',
+    rating_buy: 'Buy', rating_hold: 'Hold', rating_sell: 'Sell',
+    no_settled_trades: 'no settled trades yet', have_price_target: 'have a price target',
+    wl_summary: (w, l) => `${w}W / ${l}L`,
+    status_win: 'Win', status_loss: 'Loss', status_expired: 'Expired', status_trader_hold: 'Trader: Hold',
+    status_awaiting: 'Awaiting Entry', status_open_no_entry: 'Open (no entry set)', status_open: 'Open', status_na: '—',
+    entry_label: 'Entry', entry_status_label: 'Entry Status',
+    reached: (d) => `Reached ${d}`, not_reached: 'Not yet reached',
+    stop_loss_label: 'Stop Loss', target_label: 'Target', horizon_label: 'Horizon',
+    settled_label: 'Settled', live_price_label: 'Live Price',
+    no_levels: 'No entry/stop/target levels found for this signal.',
+    no_reasoning: 'No reasoning captured.', no_data_section: 'No data for this section.',
+    tab_final_decision: 'Final Decision', tab_market: 'Market', tab_sentiment: 'Sentiment',
+    tab_news: 'News', tab_fundamentals: 'Fundamentals',
+    generated_resolved: (d, n) => `Generated ${d} · ${n} resolved decision${n === 1 ? '' : 's'} available.`,
+    not_enough_data: (roles) => `Not enough data yet for: ${roles}.`,
+    runs_suffix: 'runs',
+    rec_keep: 'Keep', rec_replace: 'Replace', rec_retire: 'Retire',
+    field_strengths: 'Strengths', field_weaknesses: 'Weaknesses',
+    field_feedback: 'Feedback for you', field_replacement: 'Proposed Replacement',
+    risk_profile_label: 'Risk profile:', generated_label: 'Generated',
+    asset_hint_html: 'Run <code class="mono">python fetch_signals.py --tickers TICKER</code> to analyze one of these.',
+    conf_high: 'high', conf_medium: 'medium', conf_low: 'low',
+    updated_prefix: 'updated ',
+    en_fallback: '(EN)',
+    th_live_price: 'Live Price',
+    build_new_team: 'Build a New Team', team_name_placeholder: 'Team name',
+    stage1_label: 'Stage 1 — Analysts (choose at least one)',
+    stages_2to7_label: 'Stages 2-7 — always included by default',
+    analyst_market: 'Market Analyst', analyst_social: 'Sentiment Analyst',
+    analyst_news: 'News Analyst', analyst_fundamentals: 'Fundamentals Analyst',
+    stage_researchers: 'Bull/Bear Researcher', stage_research_manager: 'Research Manager',
+    stage_trader: 'Trader', stage_risk_debate: 'Risk Debate',
+    stage_portfolio_manager: 'Portfolio Manager', stage_optimization_agent: 'Optimization Agent',
+    build_team_btn: 'Build Team', no_teams_yet: 'No teams yet.',
+    default_team: 'Default Team (untagged runs)',
+    view_details: 'View Details', hide_details: 'Hide Details',
+    order_activity: 'Order Activity', loading_ellipsis: 'Loading…',
+    team_name_required: 'Team name is required.', select_one_analyst: 'Select at least one analyst.',
+    team_name_too_long: 'Team name is too long (max 60 characters).',
+    team_created: (name) => `Team "${name}" created.`,
+  },
+  zh: {
+    subtitle: '只读研究日志，来自 TradingAgents —— 本面板从不下单。',
+    nav_signals: '信号', nav_aitrader: 'AI 交易台',
+    subnav_teams: '团队', subnav_report: '报告',
+    lang_button: 'EN',
+    rating_distribution: '评级分布', ticker_trend: '个股走势',
+    show_entryless: '显示无入场价信号',
+    hide_entryless: (n) => `隐藏 ${n} 条无入场价信号`,
+    show_entryless_n: (n) => `显示 ${n} 条无入场价信号`,
+    no_entryless: '没有无入场价的信号',
+    refresh_prices: '刷新实时价格', fetching: '获取中…',
+    th_run_time: '运行时间', th_ticker: '代码', th_trade_date: '交易日期', th_rating: '评级',
+    th_entry: '入场价', th_stop: '止损', th_target: '目标价', th_price: '现价', th_pnl: '盈亏',
+    th_status: '状态', th_model: '模型', th_settled: '结算时间', th_settled_at: '结算时间', th_outcome: '结果',
+    th_company: '公司', th_industry: '行业', th_confidence: '置信度', th_mktcap: '市值',
+    th_beta: 'Beta', th_catalyst: '催化因素',
+    empty_active_html: '没有已设入场价的持仓。没有入场价的信号无法判断是否入场，也永远无法记为盈利 —— 点击"显示无入场价信号"仍可查看。',
+    empty_history_html: '暂无已结算的交易 —— 定期运行 <code class="mono">python check_outcomes.py</code>（或通过 launchd 计划任务）以对照实时价格检查未平仓信号。',
+    empty_other: '暂无内容。',
+    empty_state_html: '暂无信号。运行 <code class="mono">python fetch_signals.py --tickers NVDA,AAPL</code> 后刷新。',
+    other_signals_heading: '其他信号',
+    other_signals_note: '（无可追踪持仓 —— 持有评级，或未找到入场/止损/目标价）',
+    assets_in_focus: '关注中的标的',
+    portfolio_overview: '投资组合总览',
+    individual_reports: '个股报告',
+    opt_agent_name: '优化代理', opt_agent_badge: '负责团队评审',
+    field_last_run: '上次运行', field_sample_size: '已评审决策数',
+    field_overview: '总览', field_insufficient: '数据不足',
+    empty_team_html: '暂无团队评审。运行 <code class="mono">python run_optimization.py</code> 后刷新。',
+    empty_asset_html: '暂无候选清单。运行 <code class="mono">python run_screening.py</code> 后刷新。',
+    active_positions: (n) => `持仓中 (${n})`,
+    order_history: (n) => `历史订单 (${n})`,
+    no_signals_logged: '暂无信号记录',
+    total_pnl_refresh: '总盈亏：— （请刷新实时价格）',
+    no_open_positions: '暂无持仓',
+    total_pnl: (text, n) => `总盈亏：${text}  （${n} 个持仓，每笔按 $${BET_SIZE.toLocaleString()} 计算）`,
+    total_realized_pnl: (text, n) => `已实现总盈亏：${text}  （${n} 笔已结算，每笔按 $${BET_SIZE.toLocaleString()} 计算）`,
+    total_signals: '信号总数', win_rate: '胜率', can_win: '可判定胜负',
+    rating_buy: '买入', rating_hold: '持有', rating_sell: '卖出',
+    no_settled_trades: '暂无已结算交易', have_price_target: '已设目标价',
+    wl_summary: (w, l) => `${w} 胜 / ${l} 负`,
+    status_win: '盈利', status_loss: '亏损', status_expired: '已过期', status_trader_hold: '交易员：持有',
+    status_awaiting: '等待入场', status_open_no_entry: '持仓中（未设入场价）', status_open: '持仓中', status_na: '—',
+    entry_label: '入场价', entry_status_label: '入场状态',
+    reached: (d) => `已于 ${d} 到达`, not_reached: '尚未到达',
+    stop_loss_label: '止损', target_label: '目标价', horizon_label: '持有周期',
+    settled_label: '已结算', live_price_label: '实时价格',
+    no_levels: '该信号未提供入场/止损/目标价。',
+    no_reasoning: '未记录分析内容。', no_data_section: '此部分暂无数据。',
+    tab_final_decision: '最终决策', tab_market: '市场', tab_sentiment: '情绪',
+    tab_news: '新闻', tab_fundamentals: '基本面',
+    generated_resolved: (d, n) => `生成于 ${d} · 现有 ${n} 条已结算决策可供分析。`,
+    not_enough_data: (roles) => `以下角色数据不足：${roles}。`,
+    runs_suffix: '次',
+    rec_keep: '保留', rec_replace: '替换', rec_retire: '淘汰',
+    field_strengths: '优点', field_weaknesses: '不足',
+    field_feedback: '给你的建议', field_replacement: '替换方案建议',
+    risk_profile_label: '风险偏好：', generated_label: '生成于',
+    asset_hint_html: '运行 <code class="mono">python fetch_signals.py --tickers TICKER</code> 以分析其中一个标的。',
+    conf_high: '高', conf_medium: '中', conf_low: '低',
+    updated_prefix: '更新于 ',
+    en_fallback: '（英文原文）',
+    th_live_price: '实时价格',
+    build_new_team: '创建新团队', team_name_placeholder: '团队名称',
+    stage1_label: '阶段 1 — 分析师（至少选择一位）',
+    stages_2to7_label: '阶段 2-7 — 默认始终包含',
+    analyst_market: '市场分析师', analyst_social: '情绪分析师',
+    analyst_news: '新闻分析师', analyst_fundamentals: '基本面分析师',
+    stage_researchers: '多空研究员', stage_research_manager: '研究经理',
+    stage_trader: '交易员', stage_risk_debate: '风险辩论',
+    stage_portfolio_manager: '投资组合经理', stage_optimization_agent: '优化代理',
+    build_team_btn: '创建团队', no_teams_yet: '暂无团队。',
+    default_team: '默认团队（未标记的运行）',
+    view_details: '查看详情', hide_details: '收起详情',
+    order_activity: '订单动态', loading_ellipsis: '加载中…',
+    team_name_required: '请输入团队名称。', select_one_analyst: '请至少选择一位分析师。',
+    team_name_too_long: '团队名称过长（最多 60 个字符）。',
+    team_created: (name) => `团队"${name}"创建成功。`,
+  },
+};
+
+function t(key, ...args){
+  const entry = (T[LANG] && T[LANG][key] !== undefined) ? T[LANG][key] : T.en[key];
+  return typeof entry === 'function' ? entry(...args) : entry;
+}
+
+function agentNameLabel(name){
+  return LANG === 'zh' ? (AGENT_NAME_ZH[name] || name) : name;
+}
+
+function ratingLabel(rating){
+  const simplified = simplifyRating(rating);
+  if(LANG !== 'zh') return simplified;
+  return RATING_ZH[rating] || RATING_ZH[simplified] || simplified;
+}
+
+// Content fields (reports, feedback, catalyst summaries) are only translated
+// when a *_zh column has a value for that row — old rows, or a row saved
+// with --no-translate, stay English-only. Falls back to English with a
+// visible marker rather than silently showing the wrong language.
+function zhField(row, field){
+  if(LANG !== 'zh') return { text: row[field] || '', fallback: false };
+  const zhValue = row[field + '_zh'];
+  if(zhValue) return { text: zhValue, fallback: false };
+  return { text: row[field] || '', fallback: !!(row[field]) };
+}
+
+function fallbackBadge(field){
+  return field.fallback ? ` <span style="color:var(--muted);font-size:10px;">${t('en_fallback')}</span>` : '';
+}
+
+function applyStaticI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.getElementById('langToggle').textContent = t('lang_button');
+}
 
 const REPORT_TABS = [
-  ["final_decision", "Final Decision"],
-  ["market_report", "Market"],
-  ["sentiment_report", "Sentiment"],
-  ["news_report", "News"],
-  ["fundamentals_report", "Fundamentals"],
+  ["final_decision", "tab_final_decision"],
+  ["market_report", "tab_market"],
+  ["sentiment_report", "tab_sentiment"],
+  ["news_report", "tab_news"],
+  ["fundamentals_report", "tab_fundamentals"],
 ];
 
 const BULLISH = new Set(["Buy", "Overweight"]);
@@ -238,6 +647,12 @@ const RATING_MAP = {
 };
 function simplifyRating(rating){
   return RATING_MAP[rating] || rating;
+}
+
+function targetStopNote(pct, kind){
+  const absPct = Math.abs(pct).toFixed(1);
+  if(LANG === 'zh') return kind === 'target' ? `距目标价 ${absPct}%` : `距止损价 ${absPct}%`;
+  return `${absPct}% to ${kind}`;
 }
 
 // Render the live price with a hint of how it sits against the signal's
@@ -261,12 +676,12 @@ function renderPriceCell(r){
 
   if(r.price_target != null){
     const toTarget = (r.price_target - price) / price * 100;
-    note = note ? `${note} · ${Math.abs(toTarget).toFixed(1)}% to target`
-                : `${Math.abs(toTarget).toFixed(1)}% to target`;
+    const part = targetStopNote(toTarget, 'target');
+    note = note ? `${note} · ${part}` : part;
   } else if(r.stop_loss != null){
     const toStop = (r.stop_loss - price) / price * 100;
-    note = note ? `${note} · ${Math.abs(toStop).toFixed(1)}% to stop`
-                : `${Math.abs(toStop).toFixed(1)}% to stop`;
+    const part = targetStopNote(toStop, 'stop');
+    note = note ? `${note} · ${part}` : part;
   }
 
   const shown = price >= 100 ? price.toFixed(0) : price.toFixed(2);
@@ -274,13 +689,6 @@ function renderPriceCell(r){
          (note ? `<div style="font-size:10px; color:var(--muted); margin-top:2px;">${note}</div>` : '') +
          `</td>`;
 }
-
-// Illustrative PNL only: assumes every order deploys the same $1,000 notional
-// regardless of ticker or actual sizing. This is a simplification for
-// comparing signal quality across tickers of wildly different share prices
-// (e.g. SNDK ~$1,800 vs IREN ~$40) - it is NOT a claim about real position
-// sizing, which this dashboard has no knowledge of.
-const BET_SIZE = 1000;
 
 function computePnl(row, price){
   if(row.entry_price == null || price == null) return null;
@@ -312,20 +720,20 @@ function renderPnlCell(row, mode){
 }
 
 function computeStatus(row){
-  if(row.outcome === 'win') return {label: 'Win', cls: 'status-win'};
-  if(row.outcome === 'loss') return {label: 'Loss', cls: 'status-loss'};
+  if(row.outcome === 'win') return {label: t('status_win'), cls: 'status-win'};
+  if(row.outcome === 'loss') return {label: t('status_loss'), cls: 'status-loss'};
   // Neutral by design: no capital was ever deployed (entry was never reached),
   // so this is not a loss - just a stale trade idea that's been excluded from
   // win rate the same way "Awaiting Entry" already was before it expired.
-  if(row.outcome === 'expired') return {label: 'Expired', cls: 'status-expired'};
+  if(row.outcome === 'expired') return {label: t('status_expired'), cls: 'status-expired'};
   // The Trader can decline to open a position even when the Portfolio Manager
   // rates the name directionally. That disagreement is information, not noise:
   // the PM likes the company, the Trader doesn't like the entry here.
-  if(row.trader_action === 'Hold') return {label: 'Trader: Hold', cls: 'status-na'};
-  if(row.rating === 'Hold' || (!row.stop_loss && !row.price_target)) return {label: '—', cls: 'status-na'};
-  if(row.entry_price != null && !row.entered_at) return {label: 'Awaiting Entry', cls: 'status-awaiting'};
-  if(row.entry_price == null) return {label: 'Open (no entry set)', cls: 'status-noentry'};
-  return {label: 'Open', cls: 'status-open'};
+  if(row.trader_action === 'Hold') return {label: t('status_trader_hold'), cls: 'status-na'};
+  if(row.rating === 'Hold' || (!row.stop_loss && !row.price_target)) return {label: t('status_na'), cls: 'status-na'};
+  if(row.entry_price != null && !row.entered_at) return {label: t('status_awaiting'), cls: 'status-awaiting'};
+  if(row.entry_price == null) return {label: t('status_open_no_entry'), cls: 'status-noentry'};
+  return {label: t('status_open'), cls: 'status-open'};
 }
 
 async function refreshLivePrices(){
@@ -335,12 +743,12 @@ async function refreshLivePrices(){
   const tickers = [...new Set(allRows.filter(r => r.outcome == null).map(r => r.ticker))];
   if(!tickers.length) return;
   const btn = document.getElementById('refreshPricesBtn');
-  btn.textContent = 'Fetching…';
+  btn.textContent = t('fetching');
   try{
     const res = await fetch('/api/live_prices?tickers=' + tickers.join(','));
     livePrices = await res.json();
   } catch(e){ console.error(e); }
-  btn.textContent = 'Refresh Live Prices';
+  btn.textContent = t('refresh_prices');
   render(allRows);
 }
 
@@ -349,7 +757,7 @@ async function loadData(){
   const rows = await res.json();
   allRows = rows;
   render(rows);
-  document.getElementById('lastUpdated').textContent = 'updated ' + new Date().toLocaleTimeString();
+  document.getElementById('lastUpdated').textContent = t('updated_prefix') + new Date().toLocaleTimeString();
 }
 
 // Whether entry-less signals are shown. A signal with no entry_price cannot be
@@ -383,8 +791,8 @@ function render(rows){
     .slice().sort((a, b) => (b.settled_at || '').localeCompare(a.settled_at || ''));
   const otherRows = visible.filter(r => r.outcome == null && !isTrackable(r));
 
-  document.getElementById('activeHeading').textContent = `Active Positions (${activeRows.length})`;
-  document.getElementById('historyHeading').textContent = `Order History (${historyRows.length})`;
+  document.getElementById('activeHeading').textContent = t('active_positions', activeRows.length);
+  document.getElementById('historyHeading').textContent = t('order_history', historyRows.length);
 
   // Total PNL across currently OPEN positions only (entered, not yet settled).
   // "Awaiting Entry" rows have no capital deployed yet, so they're correctly
@@ -393,14 +801,12 @@ function render(rows){
   const openPnls = openRows.map(r => computePnl(r, livePrices[r.ticker])).filter(p => p != null);
   const activeSummaryEl = document.getElementById('activePnlSummary');
   if(openPnls.length === 0){
-    activeSummaryEl.textContent = openRows.length
-      ? 'Total PNL: — (refresh live prices)'
-      : 'No open positions yet';
+    activeSummaryEl.textContent = openRows.length ? t('total_pnl_refresh') : t('no_open_positions');
     activeSummaryEl.style.color = 'var(--muted)';
   } else {
     const totalOpenPnl = openPnls.reduce((a, b) => a + b, 0);
     const { text, colour } = formatPnl(totalOpenPnl);
-    activeSummaryEl.textContent = `Total PNL: ${text}  (${openPnls.length} open position${openPnls.length === 1 ? '' : 's'} @ $${BET_SIZE.toLocaleString()} each)`;
+    activeSummaryEl.textContent = t('total_pnl', text, openPnls.length);
     activeSummaryEl.style.color = colour;
   }
 
@@ -413,15 +819,15 @@ function render(rows){
   } else {
     const totalHistoryPnl = historyPnls.reduce((a, b) => a + b, 0);
     const { text, colour } = formatPnl(totalHistoryPnl);
-    historySummaryEl.textContent = `Total realized PNL: ${text}  (${historyPnls.length} settled @ $${BET_SIZE.toLocaleString()} each)`;
+    historySummaryEl.textContent = t('total_realized_pnl', text, historyPnls.length);
     historySummaryEl.style.color = colour;
   }
 
   const toggle = document.getElementById('entrylessToggle');
   if(toggle){
     toggle.textContent = showEntryless
-      ? `Hide ${rows.filter(r => !hasEntry(r) && r.outcome == null).length} entry-less`
-      : (hiddenCount ? `Show ${hiddenCount} entry-less` : 'No entry-less signals');
+      ? t('hide_entryless', rows.filter(r => !hasEntry(r) && r.outcome == null).length)
+      : (hiddenCount ? t('show_entryless_n', hiddenCount) : t('no_entryless'));
     toggle.style.display = (hiddenCount || showEntryless) ? '' : 'none';
   }
 
@@ -431,18 +837,21 @@ function render(rows){
 
   renderDistChart(rows);
   renderTickerSelect(rows);
+  renderReport();
+  renderTeamsList();
 }
 
 function renderTape(rows){
   const tape = document.getElementById('tape');
-  if(!rows.length){ tape.innerHTML = '<span class="mono">No signals logged yet</span>'; return; }
+  if(!rows.length){ tape.innerHTML = `<span class="mono">${t('no_signals_logged')}</span>`; return; }
   const latest = rows.slice(0, 20);
   tape.innerHTML = latest.map(r =>
-    `<span><b>${r.ticker}</b>${r.rating} · ${r.trade_date}</span>`
+    `<span><b>${r.ticker}</b>${ratingLabel(r.rating)} · ${r.trade_date}</span>`
   ).join('');
 }
 
-function renderCards(rows){
+function renderCards(rows, targetId){
+  targetId = targetId || 'cards';
   const counts = {Buy:0, Hold:0, Sell:0};
   rows.forEach(r => { const s = simplifyRating(r.rating); if(counts[s] !== undefined) counts[s]++; });
 
@@ -450,7 +859,7 @@ function renderCards(rows){
   const losses = rows.filter(r => r.outcome === 'loss').length;
   const settled = wins + losses;
   const winRate = settled ? Math.round((wins / settled) * 100) : null;
-  const winRateSub = settled ? `${wins}W / ${losses}L` : 'no settled trades yet';
+  const winRateSub = settled ? t('wl_summary', wins, losses) : t('no_settled_trades');
 
   // A signal can only ever produce a Win if it has a price target. Without one
   // it can only Loss or sit Open forever, which silently skews win rate. Surface
@@ -460,14 +869,14 @@ function renderCards(rows){
   ).length;
 
   const cards = [
-    ['Total Signals', rows.length, 'var(--text)', null],
-    ['Win Rate', winRate === null ? '—' : `${winRate}%`, winRate === null ? 'var(--muted)' : (winRate >= 50 ? 'var(--buy)' : 'var(--sell)'), winRateSub],
-    ['Can Win', trackable, trackable ? 'var(--text)' : 'var(--muted)', 'have a price target'],
-    ['Buy', counts.Buy, 'var(--buy)', null],
-    ['Hold', counts.Hold, 'var(--hold)', null],
-    ['Sell', counts.Sell, 'var(--sell)', null],
+    [t('total_signals'), rows.length, 'var(--text)', null],
+    [t('win_rate'), winRate === null ? '—' : `${winRate}%`, winRate === null ? 'var(--muted)' : (winRate >= 50 ? 'var(--buy)' : 'var(--sell)'), winRateSub],
+    [t('can_win'), trackable, trackable ? 'var(--text)' : 'var(--muted)', t('have_price_target')],
+    [t('rating_buy'), counts.Buy, 'var(--buy)', null],
+    [t('rating_hold'), counts.Hold, 'var(--hold)', null],
+    [t('rating_sell'), counts.Sell, 'var(--sell)', null],
   ];
-  document.getElementById('cards').innerHTML = cards.map(([label, value, color, sub]) =>
+  document.getElementById(targetId).innerHTML = cards.map(([label, value, color, sub]) =>
     `<div class="card"><div class="label">${label}</div><div class="value" style="color:${color}">${value}</div>${sub ? `<div class="label" style="margin-top:4px; text-transform:none; letter-spacing:0;">${sub}</div>` : ''}</div>`
   ).join('');
 }
@@ -481,13 +890,15 @@ function renderSection(tbodyId, emptyId, rows, mode){
     const status = computeStatus(r);
     const tr = document.createElement('tr');
     tr.className = 'row';
+    const ratingCls = simplifyRating(r.rating);
+    const ratingText = ratingLabel(r.rating);
 
     if(mode === 'active'){
       tr.innerHTML = `
         <td class="mono">${r.run_timestamp}</td>
         <td class="ticker-cell">${r.ticker}</td>
         <td class="mono">${r.trade_date}</td>
-        <td><span class="pill pill-${simplifyRating(r.rating)}" title="${r.rating}">${simplifyRating(r.rating)}</span></td>
+        <td><span class="pill pill-${ratingCls}" title="${r.rating}">${ratingText}</span></td>
         <td class="mono">${r.entry_price ?? '—'}</td>
         <td class="mono">${r.stop_loss ?? '—'}</td>
         <td class="mono">${r.price_target ?? '—'}</td>
@@ -501,7 +912,7 @@ function renderSection(tbodyId, emptyId, rows, mode){
         <td class="mono">${r.settled_at || ''}</td>
         <td class="ticker-cell">${r.ticker}</td>
         <td class="mono">${r.trade_date}</td>
-        <td><span class="pill pill-${simplifyRating(r.rating)}" title="${r.rating}">${simplifyRating(r.rating)}</span></td>
+        <td><span class="pill pill-${ratingCls}" title="${r.rating}">${ratingText}</span></td>
         <td class="mono">${r.entry_price ?? '—'}</td>
         <td class="mono">${r.stop_loss ?? '—'}</td>
         <td class="mono">${r.price_target ?? '—'}</td>
@@ -515,31 +926,32 @@ function renderSection(tbodyId, emptyId, rows, mode){
         <td class="mono">${r.run_timestamp}</td>
         <td class="ticker-cell">${r.ticker}</td>
         <td class="mono">${r.trade_date}</td>
-        <td><span class="pill pill-${simplifyRating(r.rating)}" title="${r.rating}">${simplifyRating(r.rating)}</span></td>
+        <td><span class="pill pill-${ratingCls}" title="${r.rating}">${ratingText}</span></td>
         <td class="mono">${r.llm_provider || ''} / ${r.deep_model || ''}</td>
       `;
     }
     const colspan = mode === 'other' ? 5 : 11;
 
     const levels = [];
-    if(r.entry_price != null) levels.push(`<div><span>Entry</span>${r.entry_price}</div>`);
-    if(r.entry_price != null) levels.push(`<div><span>Entry Status</span>${r.entered_at ? `Reached ${r.entered_at}` : 'Not yet reached'}</div>`);
-    if(r.stop_loss != null) levels.push(`<div><span>Stop Loss</span>${r.stop_loss}</div>`);
-    if(r.price_target != null) levels.push(`<div><span>Target</span>${r.price_target}</div>`);
-    if(r.time_horizon) levels.push(`<div><span>Horizon</span>${r.time_horizon}</div>`);
-    if(r.outcome) levels.push(`<div><span>Settled</span>${r.outcome.toUpperCase()} @ ${r.settled_price} (${r.settled_at})</div>`);
-    else if(livePrices[r.ticker] != null) levels.push(`<div><span>Live Price</span>${livePrices[r.ticker]}</div>`);
+    if(r.entry_price != null) levels.push(`<div><span>${t('entry_label')}</span>${r.entry_price}</div>`);
+    if(r.entry_price != null) levels.push(`<div><span>${t('entry_status_label')}</span>${r.entered_at ? t('reached', r.entered_at) : t('not_reached')}</div>`);
+    if(r.stop_loss != null) levels.push(`<div><span>${t('stop_loss_label')}</span>${r.stop_loss}</div>`);
+    if(r.price_target != null) levels.push(`<div><span>${t('target_label')}</span>${r.price_target}</div>`);
+    if(r.time_horizon) levels.push(`<div><span>${t('horizon_label')}</span>${r.time_horizon}</div>`);
+    if(r.outcome) levels.push(`<div><span>${t('settled_label')}</span>${status.label} @ ${r.settled_price} (${r.settled_at})</div>`);
+    else if(livePrices[r.ticker] != null) levels.push(`<div><span>${t('live_price_label')}</span>${livePrices[r.ticker]}</div>`);
 
     const detailId = `detail-${mode}-${i}`;
     const bodyId = `body-${mode}-${i}`;
     const detail = document.createElement('tr');
     detail.className = 'detail';
     detail.id = detailId;
+    const initialContent = zhField(r, 'final_decision');
     detail.innerHTML = `<td colspan="${colspan}">
-      ${levels.length ? `<div class="levels">${levels.join('')}</div>` : '<div class="levels"><span class="pill-status-na">No entry/stop/target levels found for this signal.</span></div>'}
-      <div class="tabs">${REPORT_TABS.map(([key,label],j) =>
-        `<span class="tab ${j===0?'active':''}" data-key="${key}" data-idx="${i}" data-body="${bodyId}">${label}</span>`).join('')}</div>
-      <div class="detail-body" id="${bodyId}">${escapeHtml(r.final_decision || 'No reasoning captured.')}</div>
+      ${levels.length ? `<div class="levels">${levels.join('')}</div>` : `<div class="levels"><span class="pill-status-na">${t('no_levels')}</span></div>`}
+      <div class="tabs">${REPORT_TABS.map(([key,labelKey],j) =>
+        `<span class="tab ${j===0?'active':''}" data-key="${key}" data-idx="${i}" data-body="${bodyId}">${t(labelKey)}</span>`).join('')}</div>
+      <div class="detail-body" id="${bodyId}">${escapeHtml(initialContent.text || t('no_reasoning'))}${fallbackBadge(initialContent)}</div>
     </td>`;
     tr.addEventListener('click', () => detail.classList.toggle('open'));
     tbody.appendChild(tr);
@@ -548,9 +960,11 @@ function renderSection(tbodyId, emptyId, rows, mode){
       tab.addEventListener('click', (e) => {
         e.stopPropagation();
         const key = tab.dataset.key, bodyEl = tab.dataset.body;
-        detail.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        detail.querySelectorAll('.tab').forEach(tb => tb.classList.remove('active'));
         tab.classList.add('active');
-        document.getElementById(bodyEl).innerHTML = escapeHtml(r[key] || 'No data for this section.');
+        const content = zhField(r, key);
+        document.getElementById(bodyEl).innerHTML =
+          escapeHtml(content.text || t('no_data_section')) + fallbackBadge(content);
       });
     });
   });
@@ -563,13 +977,17 @@ function escapeHtml(str){
 }
 
 function renderDistChart(rows){
+  // The CDN chart library is an external, non-critical dependency — if it
+  // fails to load (offline, ad-blocker, CDN hiccup), the rest of the
+  // dashboard (Report, Teams, tables) must keep working regardless.
+  if(typeof Chart === 'undefined') return;
   const counts = {Buy:0, Hold:0, Sell:0};
   rows.forEach(r => { const s = simplifyRating(r.rating); if(counts[s] !== undefined) counts[s]++; });
   const ctx = document.getElementById('distChart');
   const data = {
-    labels:Object.keys(counts),
+    labels:[t('rating_buy'), t('rating_hold'), t('rating_sell')],
     datasets:[{
-      data:Object.values(counts),
+      data:[counts.Buy, counts.Hold, counts.Sell],
       backgroundColor:['#35D07F','#F0B429','#F0554F'],
       borderRadius:6,
     }]
@@ -591,7 +1009,7 @@ function renderTickerSelect(rows){
   const select = document.getElementById('tickerSelect');
   const tickers = [...new Set(rows.map(r => r.ticker))];
   const prev = select.value;
-  select.innerHTML = tickers.map(t => `<option value="${t}">${t}</option>`).join('');
+  select.innerHTML = tickers.map(tk => `<option value="${tk}">${tk}</option>`).join('');
   if(tickers.includes(prev)) select.value = prev;
   select.onchange = () => renderTrendChart(select.value);
   if(tickers.length) renderTrendChart(select.value || tickers[0]);
@@ -599,6 +1017,7 @@ function renderTickerSelect(rows){
 }
 
 function renderTrendChart(ticker){
+  if(typeof Chart === 'undefined') return;
   const rows = allRows.filter(r => r.ticker === ticker).slice().reverse();
   const ctx = document.getElementById('trendChart');
   const data = {
@@ -611,6 +1030,9 @@ function renderTrendChart(ticker){
       fill:true, tension:0.3, pointRadius:3,
     }]
   };
+  const scoreLabels = LANG === 'zh'
+    ? {2:'买入',1:'增持',0:'持有',[-1]:'减持',[-2]:'卖出'}
+    : {2:'Buy',1:'Overwt',0:'Hold',[-1]:'Underwt',[-2]:'Sell'};
   if(trendChart) trendChart.destroy();
   trendChart = new Chart(ctx, {
     type:'line', data,
@@ -619,7 +1041,7 @@ function renderTrendChart(ticker){
       scales:{
         y:{min:-2, max:2, ticks:{
             color:'#6B7A8D', stepSize:1,
-            callback:(v) => ({2:'Buy',1:'Overwt',0:'Hold',[-1]:'Underwt',[-2]:'Sell'}[v] ?? v)
+            callback:(v) => scoreLabels[v] ?? v
           }, grid:{color:'#1E2733'}},
         x:{ticks:{color:'#6B7A8D', font:{family:'IBM Plex Mono', size:11}}, grid:{color:'#1E2733'}}
       }
@@ -633,11 +1055,442 @@ document.getElementById('entrylessToggle').addEventListener('click', () => {
   render(allRows);
 });
 
-// Prices on first paint so the Price column isn't empty on arrival. The 30s
-// poll only re-reads signals.db (cheap); prices stay manual after this,
-// since each refresh hits yfinance once per ticker.
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(nt => nt.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-' + tab.dataset.view).classList.add('active');
+  });
+});
+
+document.querySelectorAll('.sub-nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.sub-nav-tab').forEach(nt => nt.classList.remove('active'));
+    document.querySelectorAll('.subview').forEach(v => v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('subview-' + tab.dataset.subview).classList.add('active');
+  });
+});
+
+document.getElementById('langToggle').addEventListener('click', () => {
+  LANG = LANG === 'en' ? 'zh' : 'en';
+  localStorage.setItem('lang', LANG);
+  applyStaticI18n();
+  render(allRows);
+  renderTeamsList();
+  renderAssets(lastAssetRows);
+  renderReport();
+});
+
+// Optimization Agent's team review — read-only, advisory (see run_optimization.py).
+async function loadTeam(){
+  try{
+    const res = await fetch('/api/team');
+    lastTeamReview = await res.json();
+    teamDetailCache['__default__'] = lastTeamReview;
+    renderReport();
+    renderTeamsList();
+  } catch(e){ console.error(e); }
+}
+
+// Shared by the Optimization Agent card (Teams subview) and the portfolio
+// narrative (Report subview) — same underlying review, two presentations.
+// Each entry is already-safe HTML (escaped where the value isn't a fixed
+// t() string).
+function buildOptNarrativeLines(review){
+  const lines = [
+    escapeHtml(t('generated_resolved', review.generated_at, review.sample_size_total)),
+  ];
+  if(review.insufficient_data_roles && review.insufficient_data_roles.length){
+    lines.push(escapeHtml(t('not_enough_data', review.insufficient_data_roles.map(agentNameLabel).join(', '))));
+  }
+  const overallNotes = zhField(review, 'overall_notes');
+  if(overallNotes.text) lines.push(escapeHtml(overallNotes.text) + fallbackBadge(overallNotes));
+  return lines;
+}
+
+function buildOptAgentCard(review){
+  const lines = buildOptNarrativeLines(review);
+  return `
+    <div class="agent-card opt-agent-card">
+      <div class="agent-head">
+        <span class="agent-name">${t('opt_agent_name')}</span>
+        <span class="pill" style="background:rgba(51,217,198,0.18); color:var(--cyan);">${t('opt_agent_badge')}</span>
+      </div>
+      ${lines.map(l => `<div class="field">${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+function buildAgentCardHtml(g){
+  const strengths = zhField(g, 'strengths');
+  const weaknesses = zhField(g, 'weaknesses');
+  const feedback = zhField(g, 'feedback_for_user');
+  const replacement = zhField(g, 'proposed_replacement');
+  return `
+    <div class="agent-card">
+      <div class="agent-head">
+        <span class="agent-name">${escapeHtml(agentNameLabel(g.agent_name))}<span class="sample">${g.sample_size} ${t('runs_suffix')}</span></span>
+        <span class="pill pill-${(g.grade || '').charAt(0)}">${g.grade}</span>
+      </div>
+      <span class="pill pill-rec-${g.recommendation}">${t('rec_' + g.recommendation) || g.recommendation}</span>
+      <div class="field"><b>${t('field_strengths')}</b>${escapeHtml(strengths.text)}${fallbackBadge(strengths)}</div>
+      <div class="field"><b>${t('field_weaknesses')}</b>${escapeHtml(weaknesses.text)}${fallbackBadge(weaknesses)}</div>
+      <div class="field"><b>${t('field_feedback')}</b>${escapeHtml(feedback.text)}${fallbackBadge(feedback)}</div>
+      ${replacement.text ? `<div class="field"><b>${t('field_replacement')}</b>${escapeHtml(replacement.text)}${fallbackBadge(replacement)}</div>` : ''}
+    </div>
+  `;
+}
+
+// The Optimization Agent card (stage 7) plus one card per graded agent —
+// used inside each team's expanded detail view.
+function buildTeamGradesHtml(review){
+  if(!review) return `<div class="empty">${t('empty_team_html')}</div>`;
+  const optCard = buildOptAgentCard(review);
+  if(!review.grades || !review.grades.length) return `<div class="agent-grid">${optCard}</div>`;
+  return `<div class="agent-grid">${optCard}${review.grades.map(buildAgentCardHtml).join('')}</div>`;
+}
+
+// Best-effort one-line summary for an activity card: prefer the Portfolio
+// Manager's "Executive Summary" field (English or the Chinese translation
+// preserves the same markdown label, just translated), else fall back to
+// the first substantive line of the decision.
+function extractBlurb(text){
+  if(!text) return '';
+  const patterns = [
+    /\*\*Executive Summary\*\*:?\s*(.+)/i, /Executive Summary:?\s*(.+)/i,
+    /\*\*执行摘要\*\*[：:]\s*(.+)/, /执行摘要[：:]\s*(.+)/,
+  ];
+  for(const p of patterns){
+    const m = text.match(p);
+    if(m) return m[1].split('\n')[0].trim();
+  }
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const firstNonRating = lines.find(l => !/^\*{0,2}(Rating|评级)/i.test(l));
+  return (firstNonRating || lines[0] || '').replace(/^\*\*|\*\*$/g, '').slice(0, 180);
+}
+
+// APEX-style "Order Activity" feed: one card per signal (ticker, rating,
+// status, a one-line blurb, entry/stop/target if any) that expands in place
+// to the same full reasoning + 4 analyst reports as everywhere else. Reused
+// for both a team's own activity and the Report subview's individual list.
+function renderActivityFeed(container, rows){
+  if(!rows.length){
+    container.innerHTML = `<div class="empty">${t('empty_state_html')}</div>`;
+    return;
+  }
+  const sorted = rows.slice().sort((a, b) => (b.run_timestamp || '').localeCompare(a.run_timestamp || ''));
+  container.innerHTML = sorted.map((r, i) => {
+    const status = computeStatus(r);
+    const ratingCls = simplifyRating(r.rating);
+    const ratingText = ratingLabel(r.rating);
+    const decision = zhField(r, 'final_decision');
+    const blurb = extractBlurb(decision.text) || t('no_reasoning');
+    const levels = [];
+    if(r.entry_price != null) levels.push(`${t('entry_label')} ${r.entry_price}`);
+    if(r.stop_loss != null) levels.push(`${t('stop_loss_label')} ${r.stop_loss}`);
+    if(r.price_target != null) levels.push(`${t('target_label')} ${r.price_target}`);
+    return `
+      <div class="activity-row" data-idx="${i}">
+        <div class="activity-top">
+          <span class="ticker-cell">${escapeHtml(r.ticker)}</span>
+          <span class="pill pill-${ratingCls}">${ratingText}</span>
+          <span class="pill pill-${status.cls}">${status.label}</span>
+          ${r.team_name ? `<span class="pill" style="background:var(--panel-2); color:var(--muted);">${escapeHtml(r.team_name)}</span>` : ''}
+          <span class="spacer"></span>
+          <span class="mono" style="color:var(--muted); font-size:11px;">${escapeHtml(r.trade_date)}</span>
+        </div>
+        <div class="activity-blurb">${escapeHtml(blurb)}${fallbackBadge(decision)}</div>
+        ${levels.length ? `<div class="activity-meta">${levels.map(l => `<span>${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+        <div class="activity-detail" id="activity-detail-${i}">
+          <div class="tabs">${REPORT_TABS.map(([key, labelKey], j) =>
+            `<span class="tab ${j === 0 ? 'active' : ''}" data-key="${key}" data-body="activity-body-${i}">${t(labelKey)}</span>`).join('')}</div>
+          <div class="detail-body" id="activity-body-${i}">${escapeHtml(decision.text || t('no_reasoning'))}${fallbackBadge(decision)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.activity-row').forEach((rowEl, i) => {
+    const r = sorted[i];
+    const detail = rowEl.querySelector('.activity-detail');
+    rowEl.addEventListener('click', (e) => {
+      if(e.target.closest('.tab')) return;
+      detail.classList.toggle('open');
+    });
+    detail.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = tab.dataset.key, bodyId = tab.dataset.body;
+        detail.querySelectorAll('.tab').forEach(tb => tb.classList.remove('active'));
+        tab.classList.add('active');
+        const content = zhField(r, key);
+        document.getElementById(bodyId).innerHTML = escapeHtml(content.text || t('no_data_section')) + fallbackBadge(content);
+      });
+    });
+  });
+}
+
+// AI Trader → Teams: each team (plus a synthesized "Default Team" for
+// signals logged without --team) gets a card with real per-team stats;
+// expanding it lazy-loads that team's own Optimization Agent review and
+// Order Activity feed rather than fetching everything up front.
+async function loadTeams(){
+  try{
+    const res = await fetch('/api/teams');
+    teamDefs = await res.json();
+    renderTeamsList();
+  } catch(e){ console.error(e); }
+}
+
+function teamSignalRows(teamKey){
+  return allRows.filter(r => (r.team_name || '__default__') === teamKey);
+}
+
+function computeTeamStats(teamKey){
+  const rows = teamSignalRows(teamKey);
+  const counts = { Buy: 0, Hold: 0, Sell: 0 };
+  rows.forEach(r => { const s = simplifyRating(r.rating); if(counts[s] !== undefined) counts[s]++; });
+  const wins = rows.filter(r => r.outcome === 'win').length;
+  const losses = rows.filter(r => r.outcome === 'loss').length;
+  const settled = wins + losses;
+  const winRate = settled ? Math.round((wins / settled) * 100) : null;
+  return { total: rows.length, winRate, counts };
+}
+
+function renderTeamsList(){
+  const container = document.getElementById('teamsList');
+  const emptyEl = document.getElementById('teamsListEmpty');
+
+  const hasUntagged = allRows.some(r => !r.team_name);
+  const allTeams = [];
+  if(hasUntagged || teamDefs.length === 0){
+    allTeams.push({ key: '__default__', name: null, isDefault: true, analysts: ANALYST_OPTIONS.map(a => a.key) });
+  }
+  teamDefs.forEach(td => allTeams.push({ key: td.name, name: td.name, isDefault: false, analysts: td.analysts }));
+
+  if(!allTeams.length){
+    container.innerHTML = '';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  container.innerHTML = allTeams.map((team, i) => renderTeamCard(team, i)).join('');
+
+  allTeams.forEach((team, i) => {
+    document.getElementById(`teamToggle-${i}`).addEventListener('click', () => toggleTeamDetail(team, i));
+    if(teamsExpanded[team.key]) renderTeamDetail(team, i);
+  });
+}
+
+function renderTeamCard(team, i){
+  const displayName = team.isDefault ? t('default_team') : escapeHtml(team.name);
+  const stats = computeTeamStats(team.key);
+  const winRateText = stats.winRate === null ? '—' : `${stats.winRate}%`;
+  const analystBadges = ANALYST_OPTIONS.map(a => {
+    const on = team.analysts.includes(a.key);
+    return `<span class="pill" style="background:${on ? 'rgba(51,217,198,0.18)' : 'var(--panel-2)'}; color:${on ? 'var(--cyan)' : 'var(--muted)'};">${t(a.labelKey)}</span>`;
+  }).join('');
+  const fixedBadges = FIXED_STAGES.map(k => `<span class="pill" style="background:var(--panel-2); color:var(--muted);">${t(k)}</span>`).join('');
+  const expanded = !!teamsExpanded[team.key];
+
+  return `
+    <div class="panel" style="margin-bottom:12px;">
+      <div class="team-card-head">
+        <div>
+          <div class="team-card-name">${displayName}</div>
+          <div class="team-card-badges">${analystBadges}${fixedBadges}</div>
+        </div>
+        <button id="teamToggle-${i}" class="tab" style="cursor:pointer;">${expanded ? t('hide_details') : t('view_details')}</button>
+      </div>
+      <div class="team-card-stats">
+        <div><span class="muted">${t('total_signals')}: </span>${stats.total}</div>
+        <div><span class="muted">${t('win_rate')}: </span>${winRateText}</div>
+        <div><span style="color:var(--buy);">${stats.counts.Buy}</span> / <span style="color:var(--hold);">${stats.counts.Hold}</span> / <span style="color:var(--sell);">${stats.counts.Sell}</span></div>
+      </div>
+      <div id="teamDetail-${i}"></div>
+    </div>
+  `;
+}
+
+async function toggleTeamDetail(team, i){
+  teamsExpanded[team.key] = !teamsExpanded[team.key];
+  const btn = document.getElementById(`teamToggle-${i}`);
+  const detailEl = document.getElementById(`teamDetail-${i}`);
+  if(!teamsExpanded[team.key]){
+    btn.textContent = t('view_details');
+    detailEl.innerHTML = '';
+    return;
+  }
+  btn.textContent = t('hide_details');
+  detailEl.innerHTML = `<div class="empty">${t('loading_ellipsis')}</div>`;
+  await renderTeamDetail(team, i);
+}
+
+async function renderTeamDetail(team, i){
+  const detailEl = document.getElementById(`teamDetail-${i}`);
+  if(!detailEl) return;
+
+  let review = teamDetailCache[team.key];
+  if(review === undefined){
+    try{
+      const url = team.isDefault ? '/api/team' : `/api/team?team=${encodeURIComponent(team.name)}`;
+      const res = await fetch(url);
+      review = await res.json();
+      teamDetailCache[team.key] = review;
+    } catch(e){ console.error(e); review = null; }
+  }
+
+  const teamRows = teamSignalRows(team.key);
+  detailEl.innerHTML = `
+    ${buildTeamGradesHtml(review)}
+    <h2 style="margin-top:16px;">${t('order_activity')}</h2>
+    <div id="teamActivity-${i}"></div>
+  `;
+  renderActivityFeed(document.getElementById(`teamActivity-${i}`), teamRows);
+}
+
+document.getElementById('buildTeamBtn').addEventListener('click', async () => {
+  const errorEl = document.getElementById('buildTeamError');
+  errorEl.style.display = 'none';
+
+  const name = document.getElementById('teamNameInput').value.trim();
+  const analysts = [...document.querySelectorAll('.team-analyst-cb:checked')].map(cb => cb.value);
+
+  if(!name){
+    errorEl.textContent = t('team_name_required');
+    errorEl.style.display = 'block';
+    return;
+  }
+  if(name.length > 60){
+    errorEl.textContent = t('team_name_too_long');
+    errorEl.style.display = 'block';
+    return;
+  }
+  if(!analysts.length){
+    errorEl.textContent = t('select_one_analyst');
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  try{
+    const res = await fetch('/api/teams', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, analysts }),
+    });
+    const data = await res.json();
+    if(!res.ok){
+      errorEl.textContent = data.error || 'Failed to create team.';
+      errorEl.style.display = 'block';
+      return;
+    }
+    document.getElementById('teamNameInput').value = '';
+    await loadTeams();
+  } catch(e){
+    console.error(e);
+    errorEl.textContent = 'Failed to create team.';
+    errorEl.style.display = 'block';
+  }
+});
+
+// Ticker Finder's news-driven shortlist — read-only research list (see
+// run_screening.py). Never auto-analyzed; the hint in assetNotice tells the
+// user to run fetch_signals.py themselves on whichever ticker they pick.
+async function loadAssets(){
+  try{
+    const res = await fetch('/api/assets');
+    lastAssetRows = await res.json();
+    renderAssets(lastAssetRows);
+  } catch(e){ console.error(e); }
+}
+
+let assetLivePrices = {};
+
+async function refreshAssetPrices(){
+  if(!lastAssetRows.length) return;
+  const btn = document.getElementById('refreshAssetPricesBtn');
+  btn.textContent = t('fetching');
+  try{
+    const tickers = [...new Set(lastAssetRows.map(r => r.ticker))];
+    const res = await fetch('/api/live_prices?tickers=' + tickers.join(','));
+    assetLivePrices = await res.json();
+  } catch(e){ console.error(e); }
+  btn.textContent = t('refresh_prices');
+  renderAssets(lastAssetRows);
+}
+
+function renderAssets(rows){
+  const tbody = document.getElementById('tbody-assets');
+  const empty = document.getElementById('assetEmpty');
+  const notice = document.getElementById('assetNotice');
+  tbody.innerHTML = '';
+
+  if(!rows || !rows.length){
+    empty.style.display = 'block';
+    notice.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+
+  notice.innerHTML = `${t('risk_profile_label')} <b>${escapeHtml(rows[0].risk_profile || '')}</b> · ${t('generated_label')} ${escapeHtml(rows[0].curr_date || '')} · ` +
+    t('asset_hint_html');
+  notice.style.display = 'block';
+
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    const cap = r.market_cap ? `$${(r.market_cap / 1e9).toFixed(1)}B` : '—';
+    const beta = r.beta != null ? r.beta.toFixed(2) : '—';
+    const industry = zhField(r, 'industry');
+    const catalyst = zhField(r, 'catalyst_summary');
+    const confLabel = t('conf_' + (r.news_confidence || '')) || r.news_confidence || '';
+    const live = assetLivePrices[r.ticker];
+    const liveText = live != null ? (live >= 100 ? live.toFixed(0) : live.toFixed(2)) : '—';
+    tr.innerHTML = `
+      <td class="ticker-cell">${escapeHtml(r.ticker)}</td>
+      <td>${escapeHtml(r.company_name || '')}</td>
+      <td>${escapeHtml(industry.text)}${fallbackBadge(industry)}</td>
+      <td><span class="pill pill-conf-${r.news_confidence}">${escapeHtml(confLabel)}</span></td>
+      <td class="mono">${cap}</td>
+      <td class="mono">${beta}</td>
+      <td class="mono">${liveText}</td>
+      <td style="max-width:340px;">${escapeHtml(catalyst.text)}${fallbackBadge(catalyst)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById('refreshAssetPricesBtn').addEventListener('click', refreshAssetPrices);
+
+// AI Trader → Report: a portfolio-level overview (the same stat cards and
+// Optimization Agent narrative shown elsewhere, aggregated across every
+// team) plus every individual signal as an Order-Activity-style feed.
+function renderReport(){
+  const notice = document.getElementById('reportNotice');
+  if(lastTeamReview){
+    notice.innerHTML = buildOptNarrativeLines(lastTeamReview).map(l => `<div>${l}</div>`).join('');
+    notice.style.display = 'block';
+  } else {
+    notice.style.display = 'none';
+  }
+
+  renderCards(allRows, 'reportCards');
+  renderActivityFeed(document.getElementById('activity-report'), allRows);
+}
+
+// Static chrome first so labels are in the right language before any data
+// arrives. Prices on first paint so the Price column isn't empty on arrival.
+// The 30s poll re-reads signals.db (cheap); live prices stay manual after
+// this, since each refresh hits yfinance once per ticker. Team/Asset are
+// cheap reads too — refreshed on the same interval so a background
+// run_optimization.py / run_screening.py shows up without a manual reload.
+applyStaticI18n();
 loadData().then(refreshLivePrices);
-setInterval(loadData, 30000);
+loadTeam();
+loadTeams();
+loadAssets();
+setInterval(() => { loadData(); loadTeam(); loadTeams(); loadAssets(); }, 30000);
 </script>
 </body>
 </html>

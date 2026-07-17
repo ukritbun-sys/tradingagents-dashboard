@@ -13,6 +13,7 @@ Usage:
     python fetch_signals.py --tickers NVDA,AAPL,TSLA
     python fetch_signals.py --tickers NVDA --date 2026-07-08
     python fetch_signals.py --tickers NVDA --db signals.db
+    python fetch_signals.py --tickers NVDA --team "Momentum Desk"
 
 Prereqs:
     - You've already run `pip install .` inside your TradingAgents clone
@@ -24,7 +25,7 @@ import argparse
 import sys
 from datetime import date, datetime
 
-from db import init_db, save_signal
+from db import fetch_team_def, init_db, save_signal
 from extraction import (
     extract_float_fuzzy,
     extract_text,
@@ -32,6 +33,7 @@ from extraction import (
     proposes_position,
     validate_levels,
 )
+from translate import translate_to_chinese
 
 try:
     from dotenv import load_dotenv
@@ -62,6 +64,16 @@ def parse_args():
         help="Trade date YYYY-MM-DD (default: today)",
     )
     p.add_argument("--db", default="signals.db", help="Path to the local SQLite file")
+    p.add_argument(
+        "--no-translate", action="store_true",
+        help="Skip the Simplified Chinese translation pass (saves one extra LLM call per ticker).",
+    )
+    p.add_argument(
+        "--team", default=None,
+        help="Run as a named team (must already exist — build one in the dashboard's "
+        "AI Trader tab, or via db.save_team_def). Uses that team's analyst subset and "
+        "tags every signal with the team name. Omit to run the full default roster untagged.",
+    )
     return p.parse_args()
 
 
@@ -72,10 +84,20 @@ def main():
     init_db(args.db)
 
     config = DEFAULT_CONFIG.copy()
-    ta = TradingAgentsGraph(debug=False, config=config)
+    graph_kwargs = {}
+    if args.team:
+        team = fetch_team_def(args.db, args.team)
+        if team is None:
+            sys.exit(
+                f"No team named '{args.team}'. Build it first in the dashboard's "
+                "AI Trader tab, then try again."
+            )
+        graph_kwargs["selected_analysts"] = team["analysts"]
+    ta = TradingAgentsGraph(debug=False, config=config, **graph_kwargs)
 
+    team_suffix = f" as team '{args.team}'" if args.team else ""
     for ticker in tickers:
-        print(f"Analyzing {ticker} for {args.date} ...")
+        print(f"Analyzing {ticker} for {args.date}{team_suffix} ...")
         try:
             final_state, rating = ta.propagate(ticker, args.date)
         except Exception as exc:
@@ -108,6 +130,20 @@ def main():
             entry_price = stop_loss = price_target = None
             print(f"  · Trader action is {trader_action}; no position proposed, no levels recorded")
 
+        zh = {}
+        if not args.no_translate:
+            print("  Translating to Simplified Chinese...")
+            zh = translate_to_chinese(ta.quick_thinking_llm, {
+                "final_decision": final_decision,
+                "trader_plan": trader_plan,
+                "market_report": final_state.get("market_report", ""),
+                "sentiment_report": final_state.get("sentiment_report", ""),
+                "news_report": final_state.get("news_report", ""),
+                "fundamentals_report": final_state.get("fundamentals_report", ""),
+            })
+            if not zh:
+                print("  ! Translation failed or unavailable; saving English only")
+
         save_signal(
             args.db,
             run_timestamp=datetime.now().isoformat(timespec="seconds"),
@@ -128,6 +164,13 @@ def main():
             stop_loss=stop_loss,
             price_target=price_target,
             time_horizon=extract_text("Time Horizon", final_decision),
+            final_decision_zh=zh.get("final_decision"),
+            trader_plan_zh=zh.get("trader_plan"),
+            market_report_zh=zh.get("market_report"),
+            sentiment_report_zh=zh.get("sentiment_report"),
+            news_report_zh=zh.get("news_report"),
+            fundamentals_report_zh=zh.get("fundamentals_report"),
+            team_name=args.team,
         )
         print(f"  -> {rating}")
 
