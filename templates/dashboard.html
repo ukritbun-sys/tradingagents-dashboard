@@ -6,7 +6,6 @@
 <title>Signal Desk — TradingAgents</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 <style>
   :root{
     --bg:#0A0E14;
@@ -64,9 +63,7 @@
 
   main{ padding:16px 32px 48px; max-width:1400px; margin:0 auto; }
 
-  .cards{ display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:24px; }
-  @media (max-width:1000px){ .cards{ grid-template-columns:repeat(4,1fr); } }
-  @media (max-width:600px){ .cards{ grid-template-columns:repeat(2,1fr); } }
+  .cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:24px; }
   .card{
     background:var(--panel); border:1px solid var(--border); border-radius:10px;
     padding:14px 16px;
@@ -74,8 +71,6 @@
   .card .label{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; }
   .card .value{ font-family:'IBM Plex Mono', monospace; font-size:26px; font-weight:600; margin-top:4px; }
 
-  .grid-2{ display:grid; grid-template-columns:1.3fr 1fr; gap:16px; margin-bottom:24px; }
-  @media (max-width:900px){ .grid-2{ grid-template-columns:1fr; } }
   .panel{
     background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:18px;
   }
@@ -109,7 +104,15 @@
   .pill-status-win{ background:rgba(53,208,127,0.15); color:var(--buy); }
   .pill-status-loss{ background:rgba(240,85,79,0.15); color:var(--sell); }
   .pill-status-expired{ background:rgba(107,122,141,0.15); color:var(--muted); }
+  .pill-status-cancelled{ background:rgba(107,122,141,0.15); color:var(--muted); }
   .pill-status-na{ color:var(--muted); font-size:11px; }
+
+  .pill-side-bullish{ background:rgba(53,208,127,0.15); color:var(--buy); }
+  .pill-side-bearish{ background:rgba(240,85,79,0.15); color:var(--sell); }
+
+  .pill-verdict-right{ background:rgba(53,208,127,0.15); color:var(--buy); }
+  .pill-verdict-wrong{ background:rgba(240,85,79,0.15); color:var(--sell); }
+  .pill-verdict-early{ background:rgba(107,122,141,0.15); color:var(--muted); }
 
   .levels{ display:flex; gap:24px; margin-bottom:14px; flex-wrap:wrap; }
   .levels div{ font-family:'IBM Plex Mono', monospace; font-size:12px; }
@@ -139,6 +142,18 @@
     cursor:pointer; font-family:'Space Grotesk', sans-serif; letter-spacing:0.02em;
   }
   .nav-tab.active{ color:var(--cyan); border-color:var(--cyan); background:var(--panel-2); }
+  .nav-badge{
+    display:inline-block; margin-left:7px; min-width:17px; padding:0 5px; height:17px; line-height:17px;
+    text-align:center; border-radius:999px; background:var(--sell); color:#fff; font-size:11px;
+    font-weight:700; font-family:'IBM Plex Mono', monospace; vertical-align:1px;
+  }
+  .sev-critical{ background:rgba(240,85,79,0.15); color:var(--sell); }
+  .sev-warning{ background:rgba(240,180,41,0.15); color:var(--hold); }
+  .sev-info{ background:rgba(51,217,198,0.18); color:var(--cyan); }
+  .alert-card{ border-left:3px solid var(--border); background:var(--panel-2); border-radius:0 8px 8px 0; padding:12px 16px; margin-bottom:10px; }
+  .alert-card.crit{ border-left-color:var(--sell); }
+  .alert-card.warn{ border-left-color:var(--hold); }
+  .alert-card.info{ border-left-color:var(--cyan); }
   .view{ display:none; }
   .view.active{ display:block; }
 
@@ -200,6 +215,23 @@
   .activity-meta{ display:flex; gap:16px; margin-top:8px; font-size:11px; color:var(--muted); font-family:'IBM Plex Mono', monospace; }
   .activity-detail{ display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
   .activity-detail.open{ display:block; }
+  .job-status-bar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 32px; background:var(--panel); border-bottom:1px solid var(--border); font-size:12px; }
+  .job-status-bar #jobLogTail{ flex-basis:100%; max-height:180px; overflow:auto; margin:6px 0 0; padding:10px; background:var(--panel-2); border-radius:6px; font-size:11px; white-space:pre-wrap; }
+  .run-controls{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .run-controls input, .run-controls select{ background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:13px; }
+  .tab:disabled{ opacity:0.5; cursor:not-allowed; }
+  .chart-tooltip{
+    position:absolute; pointer-events:none; background:var(--panel-2); border:1px solid var(--border);
+    border-radius:6px; padding:8px 10px; font-family:'IBM Plex Mono', monospace; font-size:12px;
+    white-space:nowrap; transform:translate(-50%, calc(-100% - 10px)); z-index:10;
+  }
+  .chart-tooltip .val{ font-size:13px; font-weight:600; }
+  .chart-tooltip .lbl{ color:var(--muted); margin-top:2px; }
+  .pnl-bar{ cursor:pointer; }
+  .pnl-bar:hover rect.pnl-hit, .pnl-bar:focus rect.pnl-hit{ fill:var(--panel-2); }
+  .pnl-bar:focus{ outline:none; }
+  .pnl-legend-row{ display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .pnl-dot{ width:8px; height:8px; border-radius:50%; flex:none; background:var(--muted); }
 </style>
 </head>
 <body>
@@ -217,25 +249,77 @@
     </div>
   </header>
 
+  <div id="jobStatusBar" class="job-status-bar" style="display:none;">
+    <span class="pulse"></span>
+    <span id="jobStatusText" class="mono"></span>
+    <button id="jobLogToggle" class="tab" style="cursor:pointer;" data-i18n="job_log_toggle">Log</button>
+    <pre id="jobLogTail" class="mono" style="display:none;"></pre>
+  </div>
+
   <div class="nav-tabs">
     <div class="nav-tab active" data-view="signals" data-i18n="nav_signals">Signals</div>
     <div class="nav-tab" data-view="aitrader" data-i18n="nav_aitrader">AI Trader</div>
+    <div class="nav-tab" data-view="optimization" data-i18n="nav_optimization">Agent Optimization</div>
+    <div class="nav-tab" data-view="reconciliation" data-i18n="nav_reconciliation">Reconciliation</div>
+    <div class="nav-tab" data-view="sentinel"><span data-i18n="nav_sentinel">Sentinel</span><span id="sentinelBadge" class="nav-badge" style="display:none;">0</span></div>
   </div>
 
   <main>
     <section id="view-signals" class="view active">
+    <div class="panel" style="margin-bottom:16px;">
+      <h2 data-i18n="run_new_analysis">Run New Analysis</h2>
+      <div class="run-controls">
+        <input type="text" id="fetchTickersInput" class="mono" data-i18n-placeholder="fetch_tickers_placeholder" placeholder="NVDA,AAPL,TSLA">
+        <select id="fetchTeamSelect" class="mono"></select>
+        <input type="text" id="fetchLlmProviderInput" class="mono" data-i18n-placeholder="llm_provider_placeholder" placeholder="LLM provider (optional)" style="width:150px;">
+        <input type="text" id="fetchDeepModelInput" class="mono" data-i18n-placeholder="deep_model_placeholder" placeholder="Deep model (optional)" style="width:150px;">
+        <input type="text" id="fetchQuickModelInput" class="mono" data-i18n-placeholder="quick_model_placeholder" placeholder="Quick model (optional)" style="width:150px;">
+        <button id="runFetchBtn" class="tab" style="cursor:pointer;" data-i18n="run_fetch_btn">Fetch New Signals</button>
+        <button id="checkOutcomesBtn" class="tab" style="cursor:pointer;" data-i18n="check_outcomes_btn">Check Outcomes</button>
+      </div>
+    </div>
+
+    <div class="run-controls" style="margin-bottom:12px;">
+      <label class="mono" style="font-size:12px; color:var(--muted);" data-i18n="filter_llm_label">Filter by LLM:</label>
+      <select id="llmFilterSelect" class="mono"></select>
+    </div>
+
     <div class="cards" id="cards"></div>
 
-    <div class="grid-2">
-      <div class="panel">
-        <h2 data-i18n="rating_distribution">Rating Distribution</h2>
-        <canvas id="distChart" height="140"></canvas>
+    <div class="panel" style="margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+        <h2 style="margin:0;" data-i18n="performance_heading">Performance</h2>
+        <select id="pnlRangeSelect" class="mono">
+          <option value="all" data-i18n="range_all">All Time</option>
+          <option value="7" data-i18n="range_7d">Last 7 Days</option>
+          <option value="30" data-i18n="range_30d">Last 30 Days</option>
+          <option value="90" data-i18n="range_90d">Last 90 Days</option>
+        </select>
       </div>
-      <div class="panel">
-        <h2 data-i18n="ticker_trend">Ticker Trend</h2>
-        <select id="tickerSelect"></select>
-        <canvas id="trendChart" height="140"></canvas>
+      <div style="margin-bottom:16px;">
+        <div class="pnl-legend-row" data-i18n="total_pnl">Total PNL</div>
+        <div id="pnlTotalValue" class="mono" style="font-size:30px; font-weight:700; margin-top:4px;"></div>
+        <div id="pnlTotalSub" class="mono" style="font-size:11px; color:var(--muted); margin-top:2px;"></div>
       </div>
+      <div style="display:flex; gap:32px; flex-wrap:wrap; margin-bottom:20px;">
+        <div>
+          <div class="pnl-legend-row"><span id="realizedDot" class="pnl-dot"></span><span data-i18n="realized_pnl">Realized PNL</span></div>
+          <div id="pnlRealizedValue" class="mono" style="font-size:18px; font-weight:600; margin-top:4px;"></div>
+          <div id="pnlRealizedSub" class="mono" style="font-size:11px; color:var(--muted); margin-top:2px;"></div>
+        </div>
+        <div>
+          <div class="pnl-legend-row"><span id="unrealizedDot" class="pnl-dot"></span><span data-i18n="unrealized_pnl">Unrealized PNL</span></div>
+          <div id="pnlUnrealizedValue" class="mono" style="font-size:18px; font-weight:600; margin-top:4px;"></div>
+          <div id="pnlUnrealizedSub" class="mono" style="font-size:11px; color:var(--muted); margin-top:2px;"></div>
+        </div>
+      </div>
+      <p class="mono" style="font-size:12px; color:var(--muted); margin:0 0 12px;" data-i18n="daily_pnl_note">Combined portfolio PNL by day, reconstructed from historical prices — $1,000 per signal.</p>
+      <div id="pnlPriceWarning" class="mono" style="display:none; font-size:12px; color:var(--hold); background:rgba(240,180,41,0.10); border-left:3px solid var(--hold); padding:8px 12px; margin:0 0 12px;"></div>
+      <div id="dailyPnlChartWrap" style="position:relative;">
+        <svg id="dailyPnlChart" width="100%" height="220" style="display:block;"></svg>
+        <div id="dailyPnlTooltip" class="chart-tooltip" style="display:none;"></div>
+      </div>
+      <div id="dailyPnlEmpty" class="empty" style="display:none;" data-i18n-html="empty_daily_pnl_html"></div>
     </div>
 
     <div class="panel">
@@ -255,7 +339,7 @@
             <th data-i18n="th_run_time">Run Time</th><th data-i18n="th_ticker">Ticker</th><th data-i18n="th_trade_date">Trade Date</th>
             <th data-i18n="th_rating">Rating</th><th data-i18n="th_entry">Entry</th><th data-i18n="th_stop">Stop</th>
             <th data-i18n="th_target">Target</th><th data-i18n="th_price">Price</th><th data-i18n="th_pnl">PNL</th>
-            <th data-i18n="th_status">Status</th><th data-i18n="th_model">Model</th>
+            <th data-i18n="th_status">Status</th><th data-i18n="th_model">Model</th><th data-i18n="th_actions">Actions</th>
           </tr>
         </thead>
         <tbody id="tbody-active"></tbody>
@@ -371,10 +455,102 @@
         </div>
       </div>
     </section>
+
+    <section id="view-optimization" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0;" data-i18n="opt_log_heading">Agent Optimization Log</h2>
+          <div class="run-controls">
+            <label class="mono" style="font-size:12px; color:var(--muted);" data-i18n="filter_team_label">Team:</label>
+            <select id="optHistoryTeamFilter" class="mono"></select>
+            <label class="mono" style="font-size:12px; color:var(--muted);" data-i18n="filter_llm_label">Filter by LLM:</label>
+            <select id="optHistoryLlmFilter" class="mono"></select>
+          </div>
+        </div>
+        <p class="mono" style="font-size:12px; color:var(--muted); margin:4px 0 16px;" data-i18n="opt_log_note">Weekly Optimization Agent reviews, newest first.</p>
+        <div class="run-controls" style="margin-bottom:16px;">
+          <input type="text" id="optLlmProviderInput" class="mono" data-i18n-placeholder="llm_provider_placeholder" placeholder="LLM provider (optional)" style="width:150px;">
+          <input type="text" id="optDeepModelInput" class="mono" data-i18n-placeholder="deep_model_placeholder" placeholder="Deep model (optional)" style="width:150px;">
+          <input type="text" id="optQuickModelInput" class="mono" data-i18n-placeholder="quick_model_placeholder" placeholder="Quick model (optional)" style="width:150px;">
+          <button id="runOptimizeBtn" class="tab" style="cursor:pointer;" data-i18n="run_optimize_btn">Run Optimization Now</button>
+        </div>
+        <div id="optHistoryList"></div>
+        <div id="optHistoryEmpty" class="empty" style="display:none;" data-i18n-html="empty_opt_history_html"></div>
+      </div>
+    </section>
+
+    <section id="view-reconciliation" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0;" data-i18n="reconcile_log_heading">Reconciliation Log</h2>
+        </div>
+        <p class="mono" style="font-size:12px; color:var(--muted); margin:4px 0 16px;" data-i18n="reconcile_log_note">Reviews every open and pending signal across all desks for same-ticker conflicts and autonomously resolves them.</p>
+        <div class="run-controls" style="margin-bottom:16px;">
+          <input type="text" id="reconcileLlmProviderInput" class="mono" data-i18n-placeholder="llm_provider_placeholder" placeholder="LLM provider (optional)" style="width:150px;">
+          <input type="text" id="reconcileDeepModelInput" class="mono" data-i18n-placeholder="deep_model_placeholder" placeholder="Deep model (optional)" style="width:150px;">
+          <input type="text" id="reconcileQuickModelInput" class="mono" data-i18n-placeholder="quick_model_placeholder" placeholder="Quick model (optional)" style="width:150px;">
+          <button id="runReconcileBtn" class="tab" style="cursor:pointer;" data-i18n="run_reconcile_btn">Check for Conflicts Now</button>
+        </div>
+        <div class="run-controls" style="margin-bottom:16px;">
+          <button id="reconcileGroupRun" class="tab active" style="cursor:pointer;" data-i18n="reconcile_group_run">By run</button>
+          <button id="reconcileGroupAsset" class="tab" style="cursor:pointer;" data-i18n="reconcile_group_asset">By asset</button>
+        </div>
+        <div id="reconcileRunView">
+          <div id="reconcileHistoryList"></div>
+          <div id="reconcileHistoryEmpty" class="empty" style="display:none;" data-i18n-html="empty_reconcile_history_html"></div>
+        </div>
+        <div id="reconcileAssetView" style="display:none;">
+          <p class="mono" style="font-size:12px; color:var(--muted); margin:0 0 16px;" data-i18n="reconcile_asset_note">Per asset: what the agent kept vs. closed, and whether it has turned out right since.</p>
+          <div id="reconcileAssetList"></div>
+          <div id="reconcileAssetEmpty" class="empty" style="display:none;" data-i18n-html="empty_reconcile_history_html"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-sentinel" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0;" data-i18n="sentinel_heading">Position Sentinel</h2>
+          <button id="runSentinelBtn" class="tab" style="cursor:pointer;" data-i18n="run_sentinel_btn">Scan Now</button>
+        </div>
+        <p class="mono" style="font-size:12px; color:var(--muted); margin:4px 0 16px;" data-i18n="sentinel_note">Advisory market-hours monitor: flags open positions nearing their stop or target, and pending entries going stale. It never moves a position — you decide.</p>
+        <div id="sentinelList"></div>
+        <div id="sentinelEmpty" class="empty" style="display:none;" data-i18n-html="empty_sentinel_html"></div>
+        <div id="sentinelDismissedWrap" style="display:none; margin-top:20px;">
+          <h3 style="font-size:13px; color:var(--muted); margin:0 0 10px;" data-i18n="sentinel_recent_dismissed">Recently dismissed</h3>
+          <div id="sentinelDismissedList"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
 <script>
-let distChart, trendChart, allRows = [], livePrices = {};
+let allRows = [], livePrices = {}, priceHistory = {};
+
+// Backfilled by check_outcomes.py (see /api/price_history) — real historical
+// daily closes, not just today's live snapshot. This is what lets the
+// Performance chart show what a still-open position's unrealized PNL
+// actually was on a past day. Loaded once and refreshed whenever a job
+// completes (Check Outcomes is what extends it), not on every 30s poll —
+// it only ever changes when that script runs.
+//
+// A failed load is NOT harmless and must not be swallowed silently: with an
+// empty priceHistory every open position values at null, so the Performance
+// chart's unrealized half computes as 0 and it quietly plots realized-only —
+// a plausible-looking but wrong line. So track whether the load succeeded and
+// let the poll retry until it does.
+let priceHistoryLoaded = false;
+async function loadPriceHistory(){
+  try{
+    const res = await fetch('/api/price_history');
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    priceHistory = await res.json();
+    priceHistoryLoaded = true;
+  } catch(e){
+    priceHistoryLoaded = false;
+    console.error('price history load failed; will retry on next poll', e);
+  }
+}
 let lastTeamReview = null, lastAssetRows = [];
 let teamDefs = [];
 // name (or '__default__' for untagged runs) -> last fetched TeamReview.
@@ -427,7 +603,6 @@ const T = {
     nav_signals: 'Signals', nav_aitrader: 'AI Trader',
     subnav_teams: 'Teams', subnav_report: 'Report',
     lang_button: '中文',
-    rating_distribution: 'Rating Distribution', ticker_trend: 'Ticker Trend',
     show_entryless: 'Show entry-less',
     hide_entryless: (n) => `Hide ${n} entry-less`,
     show_entryless_n: (n) => `Show ${n} entry-less`,
@@ -436,6 +611,10 @@ const T = {
     th_run_time: 'Run Time', th_ticker: 'Ticker', th_trade_date: 'Trade Date', th_rating: 'Rating',
     th_entry: 'Entry', th_stop: 'Stop', th_target: 'Target', th_price: 'Price', th_pnl: 'PNL',
     th_status: 'Status', th_model: 'Model', th_settled: 'Settled', th_settled_at: 'Settled At', th_outcome: 'Outcome',
+    th_actions: 'Actions', close_now_btn: 'Close Now', cancel_order_btn: 'Cancel Order',
+    confirm_close_open: (ticker) => `Close this ${ticker} position now at the current market price? This permanently settles it as a win or loss and can't be undone.`,
+    confirm_cancel_pending: (ticker) => `Cancel this pending ${ticker} order? It hasn't been entered yet, so this won't affect your win rate — but it can't be undone.`,
+    close_failed: 'Could not close this signal. Try again in a moment.',
     th_company: 'Company', th_industry: 'Industry', th_confidence: 'Confidence', th_mktcap: 'Mkt Cap',
     th_beta: 'Beta', th_catalyst: 'Catalyst',
     empty_active_html: 'No open positions with an entry price. Signals without one can\'t be entry-gated and can never register a win — use "Show entry-less" to see them anyway.',
@@ -459,11 +638,13 @@ const T = {
     no_open_positions: 'No open positions yet',
     total_pnl: (text, n) => `Total PNL: ${text}  (${n} open position${n === 1 ? '' : 's'} @ $${BET_SIZE.toLocaleString()} each)`,
     total_realized_pnl: (text, n) => `Total realized PNL: ${text}  (${n} settled @ $${BET_SIZE.toLocaleString()} each)`,
-    total_signals: 'Total Signals', win_rate: 'Win Rate', can_win: 'Can Win',
-    rating_buy: 'Buy', rating_hold: 'Hold', rating_sell: 'Sell',
-    no_settled_trades: 'no settled trades yet', have_price_target: 'have a price target',
+    total_signals: 'Total Signals', win_rate: 'Win Rate',
+    realized_pnl: 'Realized PNL', unrealized_pnl: 'Unrealized PNL',
+    realized_pnl_sub: (n) => `${n} settled trade${n === 1 ? '' : 's'}`,
+    unrealized_pnl_sub: (n) => `${n} open position${n === 1 ? '' : 's'}`,
+    no_settled_trades: 'no settled trades yet',
     wl_summary: (w, l) => `${w}W / ${l}L`,
-    status_win: 'Win', status_loss: 'Loss', status_expired: 'Expired', status_trader_hold: 'Trader: Hold',
+    status_win: 'Win', status_loss: 'Loss', status_expired: 'Expired', status_cancelled: 'Cancelled', status_trader_hold: 'Trader: Hold',
     status_awaiting: 'Awaiting Entry', status_open_no_entry: 'Open (no entry set)', status_open: 'Open', status_na: '—',
     entry_label: 'Entry', entry_status_label: 'Entry Status',
     reached: (d) => `Reached ${d}`, not_reached: 'Not yet reached',
@@ -500,13 +681,69 @@ const T = {
     team_name_required: 'Team name is required.', select_one_analyst: 'Select at least one analyst.',
     team_name_too_long: 'Team name is too long (max 60 characters).',
     team_created: (name) => `Team "${name}" created.`,
+    nav_optimization: 'Agent Optimization',
+    opt_log_heading: 'Agent Optimization Log',
+    opt_log_note: 'Weekly Optimization Agent reviews, newest first — run run_optimization.py on a schedule to build this history.',
+    opt_filter_all_teams: 'All Teams',
+    empty_opt_history_html: 'No reviews logged yet. Run <code class="mono">python run_optimization.py</code> (see the weekly launchd schedule in the README) then refresh.',
+    filter_llm_label: 'Filter by LLM:', filter_team_label: 'Team:',
+    llm_filter_all: 'All LLMs',
+    llm_provider_placeholder: 'LLM provider (optional)',
+    deep_model_placeholder: 'Deep model (optional)',
+    quick_model_placeholder: 'Quick model (optional)',
+    run_new_analysis: 'Run New Analysis',
+    fetch_tickers_placeholder: 'NVDA,AAPL,TSLA',
+    run_fetch_btn: 'Fetch New Signals', check_outcomes_btn: 'Check Outcomes',
+    run_optimize_btn: 'Run Optimization Now',
+    tickers_required: 'Enter at least one ticker, e.g. NVDA,AAPL.',
+    job_log_toggle: 'Log',
+    job_fetch: 'Fetching signals', job_check_outcomes: 'Checking outcomes',
+    job_optimize: 'Running Optimization Agent',
+    job_running: (label, started) => `${label}… (started ${started})`,
+    job_done: (label) => `${label} — done.`,
+    job_failed: (label) => `${label} — failed, see log.`,
+    performance_heading: 'Performance',
+    range_all: 'All Time', range_7d: 'Last 7 Days', range_30d: 'Last 30 Days', range_90d: 'Last 90 Days',
+    total_pnl: 'Total PNL', as_of_prefix: 'As of ',
+    daily_pnl_note: 'Combined portfolio PNL by day, reconstructed from historical prices — $1,000 per signal.',
+    empty_daily_pnl_html: 'No trackable signals yet, or price history hasn\'t backfilled — run <code class="mono">python check_outcomes.py</code>.',
+    pnl_price_missing: (n) => `Showing realized PNL only — no price history for the ${n} open position${n === 1 ? '' : 's'}, so unrealized can't be reconstructed. Run check_outcomes.py (or wait for the next poll) to restore the full line.`,
+    capital_deployed: 'Capital Deployed',
+    capital_deployed_sub: (n) => `${n} open position${n === 1 ? '' : 's'} @ $${BET_SIZE.toLocaleString()} each`,
+    nav_reconciliation: 'Reconciliation',
+    reconcile_log_heading: 'Reconciliation Log',
+    reconcile_log_note: 'Reviews every open and pending signal across all desks for same-ticker conflicts and autonomously resolves them — runs automatically each pre-market as the last step of run_fetch.sh.',
+    run_reconcile_btn: 'Check for Conflicts Now',
+    empty_reconcile_history_html: 'No reconciliation runs logged yet. Run <code class="mono">python run_reconcile.py</code> (see the pre-market launchd schedule in the README) then refresh.',
+    reconcile_conflicts_count: (n) => n === 0 ? 'No conflicts' : `${n} conflict${n === 1 ? '' : 's'}`,
+    reconcile_method_llm: 'LLM verdict', reconcile_method_fallback: 'win-rate fallback',
+    reconcile_kept: 'Kept signal id(s)', reconcile_cancelled: 'Cancelled signal id(s)',
+    job_reconcile: 'Checking for cross-desk conflicts',
+    nav_sentinel: 'Sentinel',
+    sentinel_heading: 'Position Sentinel', run_sentinel_btn: 'Scan Now', job_sentinel: 'Scanning positions',
+    sentinel_note: 'Advisory market-hours monitor: flags open positions nearing their stop or target, and pending entries going stale. It never moves a position — you decide.',
+    empty_sentinel_html: 'No active alerts. The Sentinel runs hourly during US market hours (or click <b>Scan Now</b>) and flags positions nearing their stop/target or going stale.',
+    sentinel_recent_dismissed: 'Recently dismissed', sentinel_dismiss: 'Dismiss', sentinel_dismiss_failed: 'Could not dismiss this alert. Try again.',
+    sev_critical: 'critical', sev_warning: 'warning', sev_info: 'info',
+    side_bullish: 'bullish', side_bearish: 'bearish',
+    reconcile_group_run: 'By run', reconcile_group_asset: 'By asset',
+    reconcile_asset_note: 'Per asset: what the agent kept vs. closed, and whether it has turned out right since.',
+    reconcile_decisions_count: (n) => `${n} decision${n === 1 ? '' : 's'}`,
+    reconcile_kept_prefix: 'kept',
+    reconcile_kept_label: 'Kept (still holding)', reconcile_closed_label: 'Closed by agent',
+    sl_label: 'SL', tp_label: 'TP',
+    pnl_unrealized_tag: 'unrealized', pnl_hypothetical_tag: 'if entered', pnl_not_reached: 'entry not reached',
+    reconcile_pnl_compare: 'P&L', reconcile_kept_word: 'kept', reconcile_closed_word: 'closed', vs_word: 'vs',
+    pnl_decision_win: (amt) => `win ${amt}`, pnl_decision_loss: (amt) => `lose ${amt}`, pnl_even: 'even',
+    reconcile_price_move: 'Price since decision', reconcile_settled_verdict: 'Settled outcome',
+    reconcile_right: '✓ right so far', reconcile_wrong: '✗ wrong so far', reconcile_mixed: 'mixed',
+    reconcile_too_early: 'too early', reconcile_no_price_yet: 'No price data yet to judge — run check_outcomes.py.',
   },
   zh: {
     subtitle: '只读研究日志，来自 TradingAgents —— 本面板从不下单。',
     nav_signals: '信号', nav_aitrader: 'AI 交易台',
     subnav_teams: '团队', subnav_report: '报告',
     lang_button: 'EN',
-    rating_distribution: '评级分布', ticker_trend: '个股走势',
     show_entryless: '显示无入场价信号',
     hide_entryless: (n) => `隐藏 ${n} 条无入场价信号`,
     show_entryless_n: (n) => `显示 ${n} 条无入场价信号`,
@@ -515,6 +752,10 @@ const T = {
     th_run_time: '运行时间', th_ticker: '代码', th_trade_date: '交易日期', th_rating: '评级',
     th_entry: '入场价', th_stop: '止损', th_target: '目标价', th_price: '现价', th_pnl: '盈亏',
     th_status: '状态', th_model: '模型', th_settled: '结算时间', th_settled_at: '结算时间', th_outcome: '结果',
+    th_actions: '操作', close_now_btn: '立即平仓', cancel_order_btn: '取消订单',
+    confirm_close_open: (ticker) => `立即以现价平仓 ${ticker} 持仓？此操作将永久结算为盈利或亏损，无法撤销。`,
+    confirm_cancel_pending: (ticker) => `取消这个待入场的 ${ticker} 订单？由于尚未入场，不会影响你的胜率 —— 但此操作无法撤销。`,
+    close_failed: '无法平仓该信号，请稍后重试。',
     th_company: '公司', th_industry: '行业', th_confidence: '置信度', th_mktcap: '市值',
     th_beta: 'Beta', th_catalyst: '催化因素',
     empty_active_html: '没有已设入场价的持仓。没有入场价的信号无法判断是否入场，也永远无法记为盈利 —— 点击"显示无入场价信号"仍可查看。',
@@ -538,11 +779,13 @@ const T = {
     no_open_positions: '暂无持仓',
     total_pnl: (text, n) => `总盈亏：${text}  （${n} 个持仓，每笔按 $${BET_SIZE.toLocaleString()} 计算）`,
     total_realized_pnl: (text, n) => `已实现总盈亏：${text}  （${n} 笔已结算，每笔按 $${BET_SIZE.toLocaleString()} 计算）`,
-    total_signals: '信号总数', win_rate: '胜率', can_win: '可判定胜负',
-    rating_buy: '买入', rating_hold: '持有', rating_sell: '卖出',
-    no_settled_trades: '暂无已结算交易', have_price_target: '已设目标价',
+    total_signals: '信号总数', win_rate: '胜率',
+    realized_pnl: '已实现盈亏', unrealized_pnl: '未实现盈亏',
+    realized_pnl_sub: (n) => `${n} 笔已结算交易`,
+    unrealized_pnl_sub: (n) => `${n} 个持仓中`,
+    no_settled_trades: '暂无已结算交易',
     wl_summary: (w, l) => `${w} 胜 / ${l} 负`,
-    status_win: '盈利', status_loss: '亏损', status_expired: '已过期', status_trader_hold: '交易员：持有',
+    status_win: '盈利', status_loss: '亏损', status_expired: '已过期', status_cancelled: '已撤销', status_trader_hold: '交易员：持有',
     status_awaiting: '等待入场', status_open_no_entry: '持仓中（未设入场价）', status_open: '持仓中', status_na: '—',
     entry_label: '入场价', entry_status_label: '入场状态',
     reached: (d) => `已于 ${d} 到达`, not_reached: '尚未到达',
@@ -579,6 +822,63 @@ const T = {
     team_name_required: '请输入团队名称。', select_one_analyst: '请至少选择一位分析师。',
     team_name_too_long: '团队名称过长（最多 60 个字符）。',
     team_created: (name) => `团队"${name}"创建成功。`,
+    nav_optimization: '代理优化',
+    opt_log_heading: '代理优化日志',
+    opt_log_note: '每周优化代理评审记录，按时间倒序排列 —— 定期运行 run_optimization.py 以积累这份历史记录。',
+    opt_filter_all_teams: '全部团队',
+    empty_opt_history_html: '暂无评审记录。运行 <code class="mono">python run_optimization.py</code>（参见 README 中的每周计划任务）后刷新。',
+    filter_llm_label: '按 LLM 筛选：', filter_team_label: '团队：',
+    llm_filter_all: '全部 LLM',
+    llm_provider_placeholder: 'LLM 提供方（可选）',
+    deep_model_placeholder: '深度思考模型（可选）',
+    quick_model_placeholder: '快速思考模型（可选）',
+    run_new_analysis: '运行新分析',
+    fetch_tickers_placeholder: 'NVDA,AAPL,TSLA',
+    run_fetch_btn: '获取新信号', check_outcomes_btn: '检查结算结果',
+    run_optimize_btn: '立即运行优化代理',
+    tickers_required: '请至少输入一个代码，例如 NVDA,AAPL。',
+    job_log_toggle: '日志',
+    job_fetch: '正在获取信号', job_check_outcomes: '正在检查结算结果',
+    job_optimize: '正在运行优化代理',
+    job_running: (label, started) => `${label}……（开始于 ${started}）`,
+    job_done: (label) => `${label} —— 已完成。`,
+    job_failed: (label) => `${label} —— 失败，请查看日志。`,
+    performance_heading: '业绩表现',
+    range_all: '全部时间', range_7d: '最近 7 天', range_30d: '最近 30 天', range_90d: '最近 90 天',
+    total_pnl: '总盈亏', as_of_prefix: '截至 ',
+    daily_pnl_note: '按历史价格重建的每日综合投资组合盈亏 —— 每笔信号按 $1,000 计算。',
+    empty_daily_pnl_html: '暂无可追踪信号，或价格历史尚未回填 —— 运行 <code class="mono">python check_outcomes.py</code>。',
+    pnl_price_missing: (n) => `仅显示已实现盈亏 —— ${n} 个持仓缺少历史价格，无法重建未实现盈亏。运行 check_outcomes.py（或等待下次轮询）以恢复完整曲线。`,
+    capital_deployed: '已投入资金',
+    capital_deployed_sub: (n) => `${n} 个持仓中，每笔 $${BET_SIZE.toLocaleString()}`,
+    nav_reconciliation: '仓位协调',
+    reconcile_log_heading: '仓位协调日志',
+    reconcile_log_note: '审查所有台席的持仓和待入场信号，发现同一标的的多空冲突并自动裁决 —— 作为 run_fetch.sh 每日盘前流程的最后一步自动运行。',
+    run_reconcile_btn: '立即检查冲突',
+    empty_reconcile_history_html: '暂无协调记录。运行 <code class="mono">python run_reconcile.py</code>（参见 README 中的盘前计划任务）后刷新。',
+    reconcile_conflicts_count: (n) => n === 0 ? '无冲突' : `${n} 个冲突`,
+    reconcile_method_llm: 'LLM 裁决', reconcile_method_fallback: '胜率兜底',
+    reconcile_kept: '保留信号编号', reconcile_cancelled: '撤销信号编号',
+    job_reconcile: '正在检查跨台席冲突',
+    nav_sentinel: '哨兵',
+    sentinel_heading: '持仓哨兵', run_sentinel_btn: '立即扫描', job_sentinel: '正在扫描持仓',
+    sentinel_note: '盘中顾问式监控：当持仓接近止损或目标价、或挂单逐渐失效时发出提示。它从不移动持仓 —— 由你决定。',
+    empty_sentinel_html: '暂无有效提示。哨兵在美股交易时段每小时运行一次（或点击<b>立即扫描</b>），当持仓接近止损/目标价或逐渐失效时发出提示。',
+    sentinel_recent_dismissed: '最近已忽略', sentinel_dismiss: '忽略', sentinel_dismiss_failed: '无法忽略该提示，请重试。',
+    sev_critical: '严重', sev_warning: '警告', sev_info: '提示',
+    side_bullish: '多头', side_bearish: '空头',
+    reconcile_group_run: '按运行', reconcile_group_asset: '按标的',
+    reconcile_asset_note: '按标的查看：代理保留了哪一方、平掉了哪一方，以及事后来看是否正确。',
+    reconcile_decisions_count: (n) => `${n} 次裁决`,
+    reconcile_kept_prefix: '保留',
+    reconcile_kept_label: '保留（仍持有）', reconcile_closed_label: '代理已平',
+    sl_label: '止损', tp_label: '目标',
+    pnl_unrealized_tag: '未实现', pnl_hypothetical_tag: '若入场', pnl_not_reached: '未触及入场价',
+    reconcile_pnl_compare: '盈亏', reconcile_kept_word: '保留', reconcile_closed_word: '平掉', vs_word: '对比',
+    pnl_decision_win: (amt) => `盈利 ${amt}`, pnl_decision_loss: (amt) => `亏损 ${amt}`, pnl_even: '持平',
+    reconcile_price_move: '裁决后价格', reconcile_settled_verdict: '结算结果',
+    reconcile_right: '✓ 目前正确', reconcile_wrong: '✗ 目前错误', reconcile_mixed: '涨跌互现',
+    reconcile_too_early: '尚早', reconcile_no_price_yet: '暂无价格数据可判断 —— 运行 check_outcomes.py。',
   },
 };
 
@@ -706,6 +1006,43 @@ function formatPnl(pnl){
   return { text: `${sign}$${Math.abs(pnl).toFixed(2)}`, colour };
 }
 
+// Whole-dollar formatting for values that are never fractional in practice
+// (capital deployed, chart axis ticks) — no cents, thousands-comma'd.
+function formatUsdWhole(n){
+  const sign = n < 0 ? '-' : '';
+  return `${sign}$${Math.round(Math.abs(n)).toLocaleString()}`;
+}
+
+// $ + % summary for the Realized/Unrealized PNL stat cards. Every signal is
+// sized at the same $BET_SIZE, so total$ / (BET_SIZE * n) is both the
+// portfolio-weighted and the simple average return — no separate weighting
+// needed.
+function formatPnlWithPct(pnls){
+  const total = pnls.reduce((a, b) => a + b, 0);
+  const pct = total / (BET_SIZE * pnls.length) * 100;
+  const colour = total > 0 ? 'var(--buy)' : (total < 0 ? 'var(--sell)' : 'var(--text)');
+  const sign = total >= 0 ? '+' : '-';
+  return { text: `${sign}$${Math.abs(total).toFixed(2)} (${sign}${Math.abs(pct).toFixed(2)}%)`, colour };
+}
+
+// Settled trades (win/loss) always have a settled_price, so realizedPnls
+// only comes up empty when there are no settled trades at all.
+function summarizeRealizedPnl(settledRows){
+  const pnls = settledRows.map(r => computePnl(r, r.settled_price)).filter(p => p != null);
+  if(!pnls.length) return { text: '—', colour: 'var(--muted)', sub: t('no_settled_trades') };
+  return { ...formatPnlWithPct(pnls), sub: t('realized_pnl_sub', pnls.length) };
+}
+
+// Open positions need a live price (fetched separately, see refreshLivePrices)
+// to compute unrealized PNL — distinguish "no open positions" from "have some,
+// but haven't fetched a live price yet" the same way activePnlSummary does.
+function summarizeUnrealizedPnl(openRows){
+  if(!openRows.length) return { text: '—', colour: 'var(--muted)', sub: t('no_open_positions') };
+  const pnls = openRows.map(r => computePnl(r, livePrices[r.ticker])).filter(p => p != null);
+  if(!pnls.length) return { text: '—', colour: 'var(--muted)', sub: t('total_pnl_refresh') };
+  return { ...formatPnlWithPct(pnls), sub: t('unrealized_pnl_sub', pnls.length) };
+}
+
 // Active rows: unrealized PNL against the live price - but only once a
 // position is actually open (entered_at set). An "Awaiting Entry" row has no
 // capital deployed yet, so showing a number there would imply a position
@@ -726,6 +1063,13 @@ function computeStatus(row){
   // so this is not a loss - just a stale trade idea that's been excluded from
   // win rate the same way "Awaiting Entry" already was before it expired.
   if(row.outcome === 'expired') return {label: t('status_expired'), cls: 'status-expired'};
+  // The Position Reconciler closed this out to resolve a same-ticker
+  // conflict against another desk. Only reaches 'cancelled' if it was still
+  // pending (never entered, no capital deployed) — same reasoning as
+  // 'expired' above. An already-entered signal it force-closes is settled
+  // as a real 'win'/'loss' instead (see run_reconcile.py), so it never
+  // lands here.
+  if(row.outcome === 'cancelled') return {label: t('status_cancelled'), cls: 'status-cancelled'};
   // The Trader can decline to open a position even when the Portfolio Manager
   // rates the name directionally. That disagreement is information, not noise:
   // the PM likes the company, the Trader doesn't like the entry here.
@@ -756,9 +1100,39 @@ async function loadData(){
   const res = await fetch('/api/signals');
   const rows = await res.json();
   allRows = rows;
+  populateLlmFilterOptions();
   render(rows);
   document.getElementById('lastUpdated').textContent = t('updated_prefix') + new Date().toLocaleTimeString();
 }
+
+// LLM comparison filter (Signals tab): which llm_provider to show, derived
+// from what's actually been logged rather than a hardcoded list — works for
+// any number of providers, not just the 2 in mind when this was built.
+// Applied only within render() (cards/tables/tape), not to the Report or
+// Teams subviews, which read allRows directly and stay unfiltered.
+let llmFilter = '';
+
+function populateLlmFilterOptions(){
+  const sel = document.getElementById('llmFilterSelect');
+  const current = sel.value;
+  const providers = [...new Set(allRows.map(r => r.llm_provider).filter(Boolean))].sort();
+  sel.innerHTML = [
+    `<option value="">${t('llm_filter_all')}</option>`,
+    ...providers.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`),
+  ].join('');
+  if([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+
+function applyLlmFilter(rows){
+  return llmFilter ? rows.filter(r => r.llm_provider === llmFilter) : rows;
+}
+
+document.getElementById('llmFilterSelect').addEventListener('change', (e) => {
+  llmFilter = e.target.value;
+  render(allRows);
+});
+
+document.getElementById('pnlRangeSelect').addEventListener('change', () => render(allRows));
 
 // Whether entry-less signals are shown. A signal with no entry_price cannot be
 // entry-gated, so check_outcomes.py evaluates its stop from trade_date — which
@@ -777,17 +1151,19 @@ function isTrackable(r){
 }
 
 function render(rows){
+  rows = applyLlmFilter(rows);
   document.getElementById('emptyState').style.display = rows.length ? 'none' : 'block';
   renderTape(rows);
   // Cards and charts summarise everything that exists, not just what's shown.
   // Hiding rows is a display choice; it must not quietly change the win rate.
   renderCards(rows);
+  renderPerformanceChart(rows);
 
   const visible = showEntryless ? rows : rows.filter(r => hasEntry(r) || r.outcome != null);
   const hiddenCount = rows.length - visible.length;
 
   const activeRows = visible.filter(r => r.outcome == null && isTrackable(r));
-  const historyRows = visible.filter(r => r.outcome === 'win' || r.outcome === 'loss' || r.outcome === 'expired')
+  const historyRows = visible.filter(r => r.outcome === 'win' || r.outcome === 'loss' || r.outcome === 'expired' || r.outcome === 'cancelled')
     .slice().sort((a, b) => (b.settled_at || '').localeCompare(a.settled_at || ''));
   const otherRows = visible.filter(r => r.outcome == null && !isTrackable(r));
 
@@ -835,8 +1211,6 @@ function render(rows){
   renderSection('tbody-history', 'emptyHistory', historyRows, 'history');
   renderSection('tbody-other', 'emptyOther', otherRows, 'other');
 
-  renderDistChart(rows);
-  renderTickerSelect(rows);
   renderReport();
   renderTeamsList();
 }
@@ -850,10 +1224,23 @@ function renderTape(rows){
   ).join('');
 }
 
+// "Real, tradeable" signals — an entry price was actually proposed and the
+// rating isn't a declined Hold — the same population that shows up in
+// Active Positions / Order History. A Hold or a declined-position row is a
+// real signal too, it just can never win or lose money, so it's excluded
+// here the same way it's excluded from win rate and from PNL. Shared by
+// renderCards and the Performance panel so both agree on what counts.
+function computeSignalPositions(rows){
+  const realRows = rows.filter(r => hasEntry(r) && isTrackable(r));
+  return {
+    realRows,
+    settledRows: realRows.filter(r => r.outcome === 'win' || r.outcome === 'loss'),
+    openRows: realRows.filter(r => r.outcome == null && r.entered_at != null),
+  };
+}
+
 function renderCards(rows, targetId){
   targetId = targetId || 'cards';
-  const counts = {Buy:0, Hold:0, Sell:0};
-  rows.forEach(r => { const s = simplifyRating(r.rating); if(counts[s] !== undefined) counts[s]++; });
 
   const wins = rows.filter(r => r.outcome === 'win').length;
   const losses = rows.filter(r => r.outcome === 'loss').length;
@@ -861,24 +1248,261 @@ function renderCards(rows, targetId){
   const winRate = settled ? Math.round((wins / settled) * 100) : null;
   const winRateSub = settled ? t('wl_summary', wins, losses) : t('no_settled_trades');
 
-  // A signal can only ever produce a Win if it has a price target. Without one
-  // it can only Loss or sit Open forever, which silently skews win rate. Surface
-  // that count so the denominator is never a mystery.
-  const trackable = rows.filter(r =>
-    r.rating !== 'Hold' && r.price_target != null && (r.entry_price != null || r.stop_loss != null)
-  ).length;
+  const { realRows, openRows } = computeSignalPositions(rows);
 
+  // Capital currently tied up in open positions — every signal is sized at
+  // the same $BET_SIZE, so this is just a headcount times that constant, the
+  // same assumption every other PNL figure on this page already makes.
+  const capitalDeployed = openRows.length * BET_SIZE;
+
+  // Realized/Unrealized PNL live in the Performance panel below (with date
+  // filtering) rather than here, so there's exactly one place on the page
+  // that states those numbers — showing them twice risks them disagreeing
+  // once the panel's date filter narrows to something other than all-time.
   const cards = [
-    [t('total_signals'), rows.length, 'var(--text)', null],
+    [t('total_signals'), realRows.length, 'var(--text)', null],
     [t('win_rate'), winRate === null ? '—' : `${winRate}%`, winRate === null ? 'var(--muted)' : (winRate >= 50 ? 'var(--buy)' : 'var(--sell)'), winRateSub],
-    [t('can_win'), trackable, trackable ? 'var(--text)' : 'var(--muted)', t('have_price_target')],
-    [t('rating_buy'), counts.Buy, 'var(--buy)', null],
-    [t('rating_hold'), counts.Hold, 'var(--hold)', null],
-    [t('rating_sell'), counts.Sell, 'var(--sell)', null],
+    [t('capital_deployed'), formatUsdWhole(capitalDeployed), 'var(--text)', t('capital_deployed_sub', openRows.length)],
   ];
   document.getElementById(targetId).innerHTML = cards.map(([label, value, color, sub]) =>
     `<div class="card"><div class="label">${label}</div><div class="value" style="color:${color}">${value}</div>${sub ? `<div class="label" style="margin-top:4px; text-transform:none; letter-spacing:0;">${sub}</div>` : ''}</div>`
   ).join('');
+}
+
+// 'all' | '7' | '30' | '90' -> the earliest date (YYYY-MM-DD) still in
+// range, or null for 'all' (no lower bound — naturally starts at whenever
+// this project's first signal was logged).
+function pnlRangeCutoff(range){
+  if(range === 'all') return null;
+  const d = new Date();
+  d.setDate(d.getDate() - Number(range));
+  return d.toISOString().slice(0, 10);
+}
+
+function shortDate(isoDate){
+  const [, m, d] = isoDate.split('-');
+  return `${m}/${d}`;
+}
+
+// The most recent stored close on or before dateStr for one ticker's price
+// history — carries forward over weekends/holidays the same way a live
+// position's value doesn't change while markets are closed. null if there's
+// no data at or before that date yet (e.g. check_outcomes.py hasn't backfilled
+// this ticker far enough back, or hasn't run since this position opened).
+function nearestClose(tickerHist, dateStr){
+  if(!tickerHist) return null;
+  if(tickerHist[dateStr] != null) return tickerHist[dateStr];
+  let best = null;
+  for(const d in tickerHist){
+    if(d <= dateStr && (best === null || d > best)) best = d;
+  }
+  return best === null ? null : tickerHist[best];
+}
+
+// Day-by-day COMBINED (realized + unrealized) portfolio PNL, reconstructed
+// from real historical closes (see priceHistory / /api/price_history,
+// backfilled by check_outcomes.py) — not just today's live snapshot. A
+// settled position's contribution is fixed from its settled_at day onward
+// (the same number every day after, forever); a still-open position
+// contributes its mark-to-market PNL against THAT day's historical close,
+// starting the day it was actually entered — before entry it contributes
+// nothing, since no capital was deployed yet.
+function computePortfolioSeries(realRows, cutoff){
+  if(!realRows.length) return [];
+  let start = realRows.map(r => r.trade_date).filter(Boolean).sort()[0];
+  if(cutoff && cutoff > start) start = cutoff;
+  const today = new Date().toISOString().slice(0, 10);
+  if(!start || start > today) return [];
+
+  const series = [];
+  for(let d = new Date(`${start}T00:00:00`); d <= new Date(`${today}T00:00:00`); d.setDate(d.getDate() + 1)){
+    const day = d.toISOString().slice(0, 10);
+    let realized = 0, unrealized = 0, deployedCount = 0;
+    realRows.forEach(r => {
+      if(!r.trade_date || r.trade_date > day) return;
+      const settledDay = r.settled_at ? r.settled_at.slice(0, 10) : null;
+      if(settledDay && settledDay <= day){
+        const pnl = computePnl(r, r.settled_price);
+        if(pnl != null){ realized += pnl; deployedCount++; }
+        return;
+      }
+      const enteredDay = r.entered_at ? r.entered_at.slice(0, 10) : null;
+      if(enteredDay && enteredDay <= day){
+        const price = nearestClose(priceHistory[r.ticker], day);
+        const pnl = computePnl(r, price);
+        if(pnl != null){ unrealized += pnl; deployedCount++; }
+      }
+    });
+    series.push({ date: day, realized, unrealized, total: realized + unrealized, deployedCount });
+  }
+  return series;
+}
+
+function pctText(total, count){
+  if(!count) return '';
+  const pct = (total / (BET_SIZE * count)) * 100;
+  return ` (${pct >= 0 ? '+' : '-'}${Math.abs(pct).toFixed(2)}%)`;
+}
+
+function renderPerformanceChart(rows){
+  const dateRange = document.getElementById('pnlRangeSelect').value;
+  const cutoff = pnlRangeCutoff(dateRange);
+  const { realRows, settledRows, openRows } = computeSignalPositions(rows);
+  // Unrealized is a mark-to-market snapshot of positions open right now —
+  // it always reflects "as of now" regardless of the range picker, the same
+  // way the chart's own most recent point always reflects today. Realized
+  // is the one the date range actually scopes.
+  const rangedSettled = cutoff ? settledRows.filter(r => r.settled_at && r.settled_at.slice(0, 10) >= cutoff) : settledRows;
+
+  const realized = summarizeRealizedPnl(rangedSettled);
+  const unrealized = summarizeUnrealizedPnl(openRows);
+  const realizedEl = document.getElementById('pnlRealizedValue');
+  const unrealizedEl = document.getElementById('pnlUnrealizedValue');
+  realizedEl.textContent = realized.text;
+  realizedEl.style.color = realized.colour;
+  document.getElementById('pnlRealizedSub').textContent = realized.sub || '';
+  document.getElementById('realizedDot').style.background = realized.colour;
+  unrealizedEl.textContent = unrealized.text;
+  unrealizedEl.style.color = unrealized.colour;
+  document.getElementById('pnlUnrealizedSub').textContent = unrealized.sub || '';
+  document.getElementById('unrealizedDot').style.background = unrealized.colour;
+
+  const series = computePortfolioSeries(realRows, cutoff);
+  const svg = document.getElementById('dailyPnlChart');
+  const empty = document.getElementById('dailyPnlEmpty');
+  const tooltip = document.getElementById('dailyPnlTooltip');
+  const totalEl = document.getElementById('pnlTotalValue');
+  const totalSubEl = document.getElementById('pnlTotalSub');
+  // Every redraw (filter change, language toggle, 30s poll) swaps out the
+  // hoverable elements a stale hover/focus was bound to, so any tooltip left
+  // showing from before this call would never get its matching
+  // mouseleave/blur — reset it unconditionally rather than trust the old
+  // listeners to clean up after themselves.
+  tooltip.style.display = 'none';
+
+  if(!series.length){
+    svg.innerHTML = '';
+    empty.style.display = 'block';
+    totalEl.textContent = '—';
+    totalEl.style.color = 'var(--muted)';
+    totalSubEl.textContent = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const latest = series[series.length - 1];
+  const latestFmt = formatPnl(latest.total);
+  totalEl.textContent = latestFmt.text + pctText(latest.total, latest.deployedCount);
+  totalEl.style.color = latestFmt.colour;
+  totalSubEl.textContent = t('as_of_prefix') + latest.date;
+
+  // If open positions exist but none of them could be valued on the latest
+  // day, this line is realized-only — say so out loud. Silently plotting the
+  // realized half as if it were the whole portfolio is how a normal
+  // drawdown-then-recovery in realized PNL reads as an alarming dive to
+  // negative. Usually means the price history hasn't loaded or
+  // check_outcomes.py hasn't backfilled these tickers yet.
+  const unpriced = openRows.filter(r => nearestClose(priceHistory[r.ticker], latest.date) == null).length;
+  const warnEl = document.getElementById('pnlPriceWarning');
+  if(openRows.length && unpriced === openRows.length){
+    warnEl.textContent = t('pnl_price_missing', unpriced);
+    warnEl.style.display = 'block';
+  } else {
+    warnEl.style.display = 'none';
+  }
+
+  const W = 900, H = 240, padL = 64, padR = 12, padT = 28, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  const vals = series.map(d => d.total);
+  const maxVal = Math.max(0, ...vals);
+  const minVal = Math.min(0, ...vals);
+  const range = (maxVal - minVal) || 1;
+  const xFor = (i) => padL + (series.length === 1 ? plotW / 2 : (i / (series.length - 1)) * plotW);
+  const yFor = (v) => padT + plotH - ((v - minVal) / range) * plotH;
+  const zeroY = yFor(0);
+  const lineColour = latest.total >= 0 ? 'var(--buy)' : 'var(--sell)';
+
+  const linePoints = series.map((d, i) => `${xFor(i)},${yFor(d.total)}`).join(' ');
+  const areaPoints = `${xFor(0)},${zeroY} ${linePoints} ${xFor(series.length - 1)},${zeroY}`;
+
+  // Zero baseline + min/max reference lines, clean-rounded, thousands-comma'd.
+  const yTicks = [...new Set([minVal, 0, maxVal].map(v => Math.round(v * 100) / 100))];
+  const gridLines = yTicks.map(v => {
+    const y = yFor(v);
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-width="1"/>`
+         + `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--muted)" `
+         + `font-family="'IBM Plex Mono',monospace">${escapeHtml(formatUsdWhole(v))}</text>`;
+  }).join('');
+
+  // Peak/trough callouts, OKX-style — pinpointing WHERE on the timeline the
+  // extreme happened, which the y-axis gridlines alone don't show. Skipped
+  // when a callout would just restate a y-axis tick already on screen (the
+  // common case: the series' max is simply its latest point, already
+  // labeled by both the $442-style axis tick and the end-dot) — two labels
+  // for one number is noise, not information.
+  let peakLabels = '';
+  if(maxVal > minVal + 0.01){
+    const tickVals = yTicks.map(v => Math.round(v * 100) / 100);
+    const maxIdx = vals.indexOf(Math.max(...vals));
+    const minIdx = vals.indexOf(Math.min(...vals));
+    if(!tickVals.includes(Math.round(vals[maxIdx] * 100) / 100)){
+      peakLabels += `<text x="${xFor(maxIdx)}" y="${Math.max(10, yFor(vals[maxIdx]) - 8)}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="'IBM Plex Mono',monospace">${escapeHtml(formatUsdWhole(vals[maxIdx]))}</text>`;
+    }
+    if(minIdx !== maxIdx && !tickVals.includes(Math.round(vals[minIdx] * 100) / 100)){
+      peakLabels += `<text x="${xFor(minIdx)}" y="${Math.min(H - padB - 4, yFor(vals[minIdx]) + 16)}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="'IBM Plex Mono',monospace">${escapeHtml(formatUsdWhole(vals[minIdx]))}</text>`;
+    }
+  }
+
+  const labelEvery = Math.max(1, Math.ceil(series.length / 7));
+  const xLabels = series.map((d, i) => (i % labelEvery === 0 || i === series.length - 1)
+    ? `<text x="${xFor(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="'IBM Plex Mono',monospace">${escapeHtml(shortDate(d.date))}</text>`
+    : '').join('');
+
+  // One invisible hit-column per day, full plot height and one day-slot
+  // wide, so hovering anywhere near a day's x-position finds it — a 2px
+  // line is not a reliable hover target on its own.
+  const hitWidth = series.length > 1 ? plotW / (series.length - 1) : plotW;
+  const hitCols = series.map((d, i) => {
+    const totalText = formatPnl(d.total).text + pctText(d.total, d.deployedCount);
+    return `
+      <g class="pnl-bar" tabindex="0" role="img" aria-label="${escapeHtml(d.date)}: ${escapeHtml(totalText)}" data-date="${escapeHtml(d.date)}" data-pnl="${escapeHtml(totalText)}" data-x="${xFor(i)}">
+        <rect class="pnl-hit" x="${xFor(i) - hitWidth / 2}" y="${padT}" width="${hitWidth}" height="${plotH}" fill="transparent"/>
+      </g>
+    `;
+  }).join('');
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `
+    ${gridLines}
+    <polygon points="${areaPoints}" fill="${lineColour}" opacity="0.1"/>
+    <polyline points="${linePoints}" fill="none" stroke="${lineColour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${xFor(series.length - 1)}" cy="${yFor(latest.total)}" r="4" fill="${lineColour}" stroke="var(--panel)" stroke-width="2"/>
+    ${peakLabels}
+    ${xLabels}
+    ${hitCols}
+  `;
+
+  const wrap = document.getElementById('dailyPnlChartWrap');
+  svg.querySelectorAll('.pnl-bar').forEach(g => {
+    const showTooltip = () => {
+      const wrapRect = wrap.getBoundingClientRect();
+      const svgRect = svg.getBoundingClientRect();
+      const scale = svgRect.width / W;
+      const x = parseFloat(g.dataset.x);
+      const px = (svgRect.left - wrapRect.left) + x * scale;
+      tooltip.style.left = `${px}px`;
+      tooltip.style.top = `${svgRect.top - wrapRect.top}px`;
+      tooltip.innerHTML = `<div class="val">${escapeHtml(g.dataset.pnl)}</div><div class="lbl">${escapeHtml(g.dataset.date)}</div>`;
+      tooltip.style.display = 'block';
+    };
+    const hideTooltip = () => { tooltip.style.display = 'none'; };
+    g.addEventListener('mouseenter', showTooltip);
+    g.addEventListener('mousemove', showTooltip);
+    g.addEventListener('focus', showTooltip);
+    g.addEventListener('mouseleave', hideTooltip);
+    g.addEventListener('blur', hideTooltip);
+  });
 }
 
 function renderSection(tbodyId, emptyId, rows, mode){
@@ -906,6 +1530,7 @@ function renderSection(tbodyId, emptyId, rows, mode){
         ${renderPnlCell(r, 'active')}
         <td><span class="pill pill-${status.cls}">${status.label}</span></td>
         <td class="mono">${r.llm_provider || ''} / ${r.deep_model || ''}</td>
+        <td><button class="tab close-now-btn" style="cursor:pointer; font-size:11px; padding:3px 8px;">${r.entered_at ? t('close_now_btn') : t('cancel_order_btn')}</button></td>
       `;
     } else if(mode === 'history'){
       tr.innerHTML = `
@@ -930,7 +1555,7 @@ function renderSection(tbodyId, emptyId, rows, mode){
         <td class="mono">${r.llm_provider || ''} / ${r.deep_model || ''}</td>
       `;
     }
-    const colspan = mode === 'other' ? 5 : 11;
+    const colspan = mode === 'other' ? 5 : mode === 'active' ? 12 : 11;
 
     const levels = [];
     if(r.entry_price != null) levels.push(`<div><span>${t('entry_label')}</span>${r.entry_price}</div>`);
@@ -954,6 +1579,12 @@ function renderSection(tbodyId, emptyId, rows, mode){
       <div class="detail-body" id="${bodyId}">${escapeHtml(initialContent.text || t('no_reasoning'))}${fallbackBadge(initialContent)}</div>
     </td>`;
     tr.addEventListener('click', () => detail.classList.toggle('open'));
+    if(mode === 'active'){
+      tr.querySelector('.close-now-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeSignalNow(r);
+      });
+    }
     tbody.appendChild(tr);
     tbody.appendChild(detail);
     detail.querySelectorAll('.tab').forEach(tab => {
@@ -976,77 +1607,23 @@ function escapeHtml(str){
   return div.innerHTML;
 }
 
-function renderDistChart(rows){
-  // The CDN chart library is an external, non-critical dependency — if it
-  // fails to load (offline, ad-blocker, CDN hiccup), the rest of the
-  // dashboard (Report, Teams, tables) must keep working regardless.
-  if(typeof Chart === 'undefined') return;
-  const counts = {Buy:0, Hold:0, Sell:0};
-  rows.forEach(r => { const s = simplifyRating(r.rating); if(counts[s] !== undefined) counts[s]++; });
-  const ctx = document.getElementById('distChart');
-  const data = {
-    labels:[t('rating_buy'), t('rating_hold'), t('rating_sell')],
-    datasets:[{
-      data:[counts.Buy, counts.Hold, counts.Sell],
-      backgroundColor:['#35D07F','#F0B429','#F0554F'],
-      borderRadius:6,
-    }]
-  };
-  if(distChart) distChart.destroy();
-  distChart = new Chart(ctx, {
-    type:'bar', data,
-    options:{
-      plugins:{legend:{display:false}},
-      scales:{
-        x:{ticks:{color:'#6B7A8D', font:{family:'IBM Plex Mono', size:11}}, grid:{color:'#1E2733'}},
-        y:{ticks:{color:'#6B7A8D', stepSize:1}, grid:{color:'#1E2733'}}
-      }
-    }
-  });
-}
-
-function renderTickerSelect(rows){
-  const select = document.getElementById('tickerSelect');
-  const tickers = [...new Set(rows.map(r => r.ticker))];
-  const prev = select.value;
-  select.innerHTML = tickers.map(tk => `<option value="${tk}">${tk}</option>`).join('');
-  if(tickers.includes(prev)) select.value = prev;
-  select.onchange = () => renderTrendChart(select.value);
-  if(tickers.length) renderTrendChart(select.value || tickers[0]);
-  else if(trendChart) trendChart.destroy();
-}
-
-function renderTrendChart(ticker){
-  if(typeof Chart === 'undefined') return;
-  const rows = allRows.filter(r => r.ticker === ticker).slice().reverse();
-  const ctx = document.getElementById('trendChart');
-  const data = {
-    labels:rows.map(r => r.trade_date),
-    datasets:[{
-      label:ticker,
-      data:rows.map(r => r.score),
-      borderColor:'#33D9C6',
-      backgroundColor:'rgba(51,217,198,0.15)',
-      fill:true, tension:0.3, pointRadius:3,
-    }]
-  };
-  const scoreLabels = LANG === 'zh'
-    ? {2:'买入',1:'增持',0:'持有',[-1]:'减持',[-2]:'卖出'}
-    : {2:'Buy',1:'Overwt',0:'Hold',[-1]:'Underwt',[-2]:'Sell'};
-  if(trendChart) trendChart.destroy();
-  trendChart = new Chart(ctx, {
-    type:'line', data,
-    options:{
-      plugins:{legend:{display:false}},
-      scales:{
-        y:{min:-2, max:2, ticks:{
-            color:'#6B7A8D', stepSize:1,
-            callback:(v) => scoreLabels[v] ?? v
-          }, grid:{color:'#1E2733'}},
-        x:{ticks:{color:'#6B7A8D', font:{family:'IBM Plex Mono', size:11}}, grid:{color:'#1E2733'}}
-      }
-    }
-  });
+// Manual override for when a signal's stop/target is too far away to wait
+// for — closes it right now instead. Same rule the Position Reconciler uses
+// to force-close a losing conflict side (see run_reconcile.py, /api routes
+// in dashboard.py): an already-entered position is settled as a real win or
+// loss at a fresh live price; a still-pending order (no capital deployed)
+// is just cancelled. The server decides the outcome from its own live price
+// fetch — this button never sends a price, only which signal to close.
+async function closeSignalNow(r){
+  const entered = !!r.entered_at;
+  const msg = entered ? t('confirm_close_open', r.ticker) : t('confirm_cancel_pending', r.ticker);
+  if(!confirm(msg)) return;
+  try{
+    const res = await fetch(`/api/signals/${r.id}/close`, { method: 'POST' });
+    const data = await res.json();
+    if(!res.ok){ alert(data.error || t('close_failed')); return; }
+    loadData();
+  } catch(e){ console.error(e); alert(t('close_failed')); }
 }
 
 document.getElementById('refreshPricesBtn').addEventListener('click', refreshLivePrices);
@@ -1081,6 +1658,14 @@ document.getElementById('langToggle').addEventListener('click', () => {
   renderTeamsList();
   renderAssets(lastAssetRows);
   renderReport();
+  populateOptHistoryTeamFilter();
+  populateFetchTeamSelect();
+  populateLlmFilterOptions();
+  populateOptHistoryLlmFilter();
+  renderOptimizationHistory();
+  renderReconcile();
+  renderSentinel();
+  if(lastJobState) renderJobStatus(lastJobState);
 });
 
 // Optimization Agent's team review — read-only, advisory (see run_optimization.py).
@@ -1241,8 +1826,536 @@ async function loadTeams(){
     const res = await fetch('/api/teams');
     teamDefs = await res.json();
     renderTeamsList();
+    populateOptHistoryTeamFilter();
+    populateFetchTeamSelect();
   } catch(e){ console.error(e); }
 }
+
+// Shared by the Agent Optimization team filter and the Run New Analysis
+// team select — same underlying team list, two dropdowns. includeAll adds
+// an "All Teams" option (viewing scope only, not a runnable target).
+function populateTeamSelectEl(sel, includeAll){
+  const current = sel.value;
+  sel.innerHTML = [
+    ...(includeAll ? [`<option value="">${t('opt_filter_all_teams')}</option>`] : []),
+    `<option value="__default__">${t('default_team')}</option>`,
+    ...teamDefs.map(td => `<option value="${escapeHtml(td.name)}">${escapeHtml(td.name)}</option>`),
+  ].join('');
+  if([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+
+function populateOptHistoryTeamFilter(){
+  populateTeamSelectEl(document.getElementById('optHistoryTeamFilter'), true);
+}
+
+function populateFetchTeamSelect(){
+  populateTeamSelectEl(document.getElementById('fetchTeamSelect'), false);
+}
+
+// Agent Optimization tab: the full weekly review history (every run, unlike
+// loadTeam()'s latest-only). Fetched once per poll unfiltered; the team AND
+// LLM filters are both applied client-side (see currentOptHistory()) so
+// switching either is instant and never makes the other filter's own
+// dropdown options disappear.
+let optHistoryAll = [];
+
+async function loadOptimizationHistory(){
+  try{
+    const res = await fetch('/api/team_history');
+    optHistoryAll = await res.json();
+    populateOptHistoryLlmFilter();
+    renderOptimizationHistory();
+  } catch(e){ console.error(e); }
+}
+
+function populateOptHistoryLlmFilter(){
+  const sel = document.getElementById('optHistoryLlmFilter');
+  const current = sel.value;
+  const providers = [...new Set(optHistoryAll.map(r => r.llm_provider).filter(Boolean))].sort();
+  sel.innerHTML = [
+    `<option value="">${t('llm_filter_all')}</option>`,
+    ...providers.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`),
+  ].join('');
+  if([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+
+function currentOptHistory(){
+  const team = document.getElementById('optHistoryTeamFilter').value;
+  const llm = document.getElementById('optHistoryLlmFilter').value;
+  return optHistoryAll.filter(r => {
+    const teamMatch = !team || (team === '__default__' ? r.team_name == null : r.team_name === team);
+    const llmMatch = !llm || r.llm_provider === llm;
+    return teamMatch && llmMatch;
+  });
+}
+
+// Keyed by run_timestamp+team_name (stable across the 30s poll re-render,
+// unlike the array index) so an open row stays open when fresh data arrives.
+let optHistoryExpanded = {};
+function optHistoryKey(review){ return `${review.run_timestamp}|${review.team_name || ''}`; }
+
+function renderOptimizationHistory(){
+  const rows = currentOptHistory();
+  const list = document.getElementById('optHistoryList');
+  const empty = document.getElementById('optHistoryEmpty');
+  if(!rows.length){
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = rows.map((review, i) => {
+    const teamLabel = review.team_name ? escapeHtml(review.team_name) : t('default_team');
+    const dateLabel = escapeHtml(review.generated_at || review.run_timestamp || '');
+    const n = review.sample_size_total ?? 0;
+    const open = !!optHistoryExpanded[optHistoryKey(review)];
+    return `
+      <div class="panel" style="margin-bottom:12px; padding:14px 16px;">
+        <div class="opt-history-head" data-idx="${i}" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; gap:12px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="mono" style="font-size:12px; color:var(--muted);">${dateLabel}</span>
+            <span class="pill" style="background:var(--panel-2); color:var(--muted);">${teamLabel}</span>
+            ${review.llm_provider ? `<span class="pill" style="background:rgba(51,217,198,0.18); color:var(--cyan);">${escapeHtml(review.llm_provider)}</span>` : ''}
+            <span class="mono" style="font-size:12px; color:var(--muted);">${escapeHtml(String(n))} ${t('runs_suffix')}</span>
+          </div>
+          <button class="tab" style="cursor:pointer;">${open ? t('hide_details') : t('view_details')}</button>
+        </div>
+        <div class="opt-history-body" id="optHistoryBody-${i}" style="display:${open ? 'block' : 'none'}; margin-top:12px;">${open ? buildTeamGradesHtml(review) : ''}</div>
+      </div>
+    `;
+  }).join('');
+
+  list.querySelectorAll('.opt-history-head').forEach(head => {
+    head.addEventListener('click', () => {
+      const i = head.dataset.idx;
+      const key = optHistoryKey(rows[i]);
+      optHistoryExpanded[key] = !optHistoryExpanded[key];
+      renderOptimizationHistory();
+    });
+  });
+}
+
+// Reconciliation tab: every past Position Reconciler run, newest first.
+// Unlike Agent Optimization there's no team/LLM scoping to filter by — a
+// reconciliation run always considers every desk's book at once.
+let reconcileHistoryAll = [];
+let reconcileHistoryExpanded = {};
+// 'run' (grouped by reconciliation run, the log) or 'asset' (grouped by
+// ticker, the kept-vs-closed scorecard). Toggled on the Reconciliation tab.
+let reconcileGrouping = 'run';
+
+async function loadReconciliationHistory(){
+  try{
+    const res = await fetch('/api/reconcile_history');
+    reconcileHistoryAll = await res.json();
+    renderReconcile();
+  } catch(e){ console.error(e); }
+}
+
+// Dispatches to whichever grouping is active. Both read the same
+// reconcileHistoryAll; the by-asset view also reads allRows (signal details)
+// and priceHistory (latest close for the verdict), which load on the same
+// poll — so a 30s refresh keeps its statuses and prices current.
+function renderReconcile(){
+  if(reconcileGrouping === 'asset') renderReconciliationByAsset();
+  else renderReconciliationHistory();
+}
+
+function setReconcileGrouping(g){
+  reconcileGrouping = g;
+  document.getElementById('reconcileGroupRun').classList.toggle('active', g === 'run');
+  document.getElementById('reconcileGroupAsset').classList.toggle('active', g === 'asset');
+  document.getElementById('reconcileRunView').style.display = g === 'run' ? 'block' : 'none';
+  document.getElementById('reconcileAssetView').style.display = g === 'asset' ? 'block' : 'none';
+  renderReconcile();
+}
+document.getElementById('reconcileGroupRun').addEventListener('click', () => setReconcileGrouping('run'));
+document.getElementById('reconcileGroupAsset').addEventListener('click', () => setReconcileGrouping('asset'));
+
+function reconcileHistoryKey(run){ return run.run_timestamp; }
+
+function reconcileResolutionHtml(resolution){
+  const sideLabel = resolution.winning_side === 'bullish' ? t('side_bullish') : t('side_bearish');
+  const sidePill = `<span class="pill pill-side-${resolution.winning_side}">${escapeHtml(sideLabel)}</span>`;
+  const methodLabel = resolution.method === 'llm' ? t('reconcile_method_llm') : t('reconcile_method_fallback');
+  const reasoning = zhField(resolution, 'reasoning');
+  return `
+    <div style="padding:10px 0; border-top:1px solid var(--border);">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <span class="mono" style="font-weight:600;">${escapeHtml(resolution.ticker)}</span>
+        ${sidePill}
+        <span class="mono" style="font-size:11px; color:var(--muted);">${methodLabel}</span>
+      </div>
+      <div style="font-size:13px; margin-bottom:6px;">${escapeHtml(reasoning.text)}${fallbackBadge(reasoning)}</div>
+      <div class="mono" style="font-size:11px; color:var(--muted);">
+        ${t('reconcile_kept')}: ${resolution.kept_signal_ids.join(', ') || '—'} ·
+        ${t('reconcile_cancelled')}: ${resolution.cancelled_signal_ids.join(', ') || '—'}
+      </div>
+    </div>
+  `;
+}
+
+function renderReconciliationHistory(){
+  const rows = reconcileHistoryAll;
+  const list = document.getElementById('reconcileHistoryList');
+  const empty = document.getElementById('reconcileHistoryEmpty');
+  if(!rows.length){
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = rows.map((run, i) => {
+    const dateLabel = escapeHtml(run.generated_at || run.run_timestamp || '');
+    const n = run.conflicts_found ?? 0;
+    const open = !!reconcileHistoryExpanded[reconcileHistoryKey(run)];
+    return `
+      <div class="panel" style="margin-bottom:12px; padding:14px 16px;">
+        <div class="opt-history-head" data-idx="${i}" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; gap:12px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="mono" style="font-size:12px; color:var(--muted);">${dateLabel}</span>
+            <span class="pill" style="background:${n ? 'rgba(240,180,41,0.15)' : 'var(--panel-2)'}; color:${n ? 'var(--hold)' : 'var(--muted)'};">${t('reconcile_conflicts_count', n)}</span>
+          </div>
+          <button class="tab" style="cursor:pointer;">${open ? t('hide_details') : t('view_details')}</button>
+        </div>
+        <div style="display:${open ? 'block' : 'none'}; margin-top:4px;">${open ? (run.resolutions.map(reconcileResolutionHtml).join('') || `<div class="mono" style="font-size:12px; color:var(--muted); padding:10px 0;">${escapeHtml(zhField(run, 'notes').text)}${fallbackBadge(zhField(run, 'notes'))}</div>`) : ''}</div>
+      </div>
+    `;
+  }).join('');
+
+  list.querySelectorAll('.opt-history-head').forEach(head => {
+    head.addEventListener('click', () => {
+      const i = head.dataset.idx;
+      const key = reconcileHistoryKey(rows[i]);
+      reconcileHistoryExpanded[key] = !reconcileHistoryExpanded[key];
+      renderReconciliationHistory();
+    });
+  });
+}
+
+// --- By-asset reconciliation view: kept vs. closed, and was it right? ---
+
+// Every resolution across every run, each tagged with its run's timestamp,
+// flattened so they can be regrouped by ticker.
+function reconcileAllResolutions(){
+  const out = [];
+  reconcileHistoryAll.forEach(run => {
+    (run.resolutions || []).forEach(res => {
+      out.push({ ...res, run_timestamp: run.run_timestamp, generated_at: run.generated_at });
+    });
+  });
+  return out;
+}
+
+function signalById(id){ return allRows.find(r => r.id === id) || null; }
+
+// Most recent stored daily close for a ticker — the "current" price the
+// verdict measures the post-decision move against. No live fetch; this is
+// the same backfilled history the Performance chart uses, refreshed
+// whenever check_outcomes.py runs.
+function latestClose(ticker){
+  const hist = priceHistory[ticker];
+  if(!hist) return null;
+  const dates = Object.keys(hist).sort();
+  if(!dates.length) return null;
+  const d = dates[dates.length - 1];
+  return { date: d, close: hist[d] };
+}
+
+function fmtPrice(x){
+  return (x == null) ? '—' : Number(x).toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
+// Was keeping this side right? Returns two independent reads (either may be
+// null): `directional` — did the price move in the kept direction since the
+// decision (works immediately, updates daily); `settled` — did the kept
+// position(s) actually win once they hit stop/target (ground truth, blank
+// until they resolve).
+function reconcileVerdict(res){
+  const dp = res.decision_price;
+  const cur = latestClose(res.ticker);
+  let directional = null;
+  if(dp != null && cur != null && dp !== 0){
+    const movePct = (cur.close - dp) / dp * 100;
+    const flat = Math.abs(movePct) < 0.5;  // <0.5% either way = not enough has happened yet
+    const rightDir = res.winning_side === 'bullish' ? cur.close > dp : cur.close < dp;
+    directional = { dp, cur, movePct, flat, rightDir };
+  }
+  const keptSettled = (res.kept_signal_ids || [])
+    .map(signalById).filter(Boolean)
+    .filter(s => s.outcome === 'win' || s.outcome === 'loss');
+  let settled = null;
+  if(keptSettled.length){
+    const wins = keptSettled.filter(s => s.outcome === 'win').length;
+    settled = { wins, losses: keptSettled.length - wins };
+  }
+  return { directional, settled };
+}
+
+function verdictPill(kind){
+  const cls = kind === 'right' ? 'pill-verdict-right' : kind === 'wrong' ? 'pill-verdict-wrong' : 'pill-verdict-early';
+  const label = kind === 'right' ? t('reconcile_right') : kind === 'wrong' ? t('reconcile_wrong')
+    : kind === 'mixed' ? t('reconcile_mixed') : t('reconcile_too_early');
+  return `<span class="pill ${cls}">${label}</span>`;
+}
+
+function reconcileVerdictHtml(res){
+  const v = reconcileVerdict(res);
+  const parts = [];
+  if(v.directional){
+    const d = v.directional;
+    const sign = d.movePct >= 0 ? '+' : '';
+    const line = `${fmtPrice(d.dp)} → ${fmtPrice(d.cur.close)} (${sign}${d.movePct.toFixed(1)}%, ${t('as_of_prefix')}${d.cur.date})`;
+    const pill = verdictPill(d.flat ? 'early' : d.rightDir ? 'right' : 'wrong');
+    parts.push(`<div style="font-size:12px; margin-top:6px;"><span style="color:var(--muted);">${t('reconcile_price_move')}:</span> <span class="mono">${line}</span> ${pill}</div>`);
+  } else {
+    parts.push(`<div style="font-size:12px; margin-top:6px; color:var(--muted);">${t('reconcile_no_price_yet')}</div>`);
+  }
+  if(v.settled){
+    const s = v.settled;
+    const kind = s.wins === s.losses ? 'mixed' : s.wins > s.losses ? 'right' : 'wrong';
+    parts.push(`<div style="font-size:12px; margin-top:4px;"><span style="color:var(--muted);">${t('reconcile_settled_verdict')}:</span> <span class="mono">${t('wl_summary', s.wins, s.losses)}</span> ${verdictPill(kind)}</div>`);
+  }
+  return parts.join('');
+}
+
+// Did the ticker's price reach this signal's entry level at any point after
+// the decision? Uses the daily closes since the decision date plus the
+// decision-time price as the observed range — the best a client with only
+// daily closes can do. Tells apart a cancelled order that WOULD have filled
+// from one whose entry the market never came back to.
+function reachedEntry(s, decisionPrice, sinceDate){
+  const hist = priceHistory[s.ticker];
+  if(!hist || s.entry_price == null) return false;
+  let lo = decisionPrice, hi = decisionPrice;
+  Object.entries(hist).forEach(([d, v]) => { if(d >= sinceDate){ lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+  if(lo == null) return false;
+  return s.entry_price >= lo && s.entry_price <= hi;
+}
+
+// PNL for one kept/closed chip, at $BET_SIZE notional like the rest of the app:
+//   realized     — a settled position (win/loss / forced close): vs its settled_price.
+//   unrealized   — an entered, still-open position: vs the latest close.
+//   hypothetical — a cancelled/pending order whose entry the market DID reach after
+//                  the decision: what it would have made had it filled, vs the latest close.
+//   not_reached  — a cancelled/pending order whose entry was never touched, so it would
+//                  never have filled: no PNL to show.
+function reconcileChipPnl(s, decisionPrice, sinceDate){
+  const cur = latestClose(s.ticker);
+  const curPrice = cur ? cur.close : null;
+  if((s.outcome === 'win' || s.outcome === 'loss') && s.settled_price != null){
+    return { pnl: computePnl(s, s.settled_price), mode: 'realized' };
+  }
+  if(s.entered_at && curPrice != null){
+    return { pnl: computePnl(s, curPrice), mode: 'unrealized' };
+  }
+  if(s.entry_price != null && curPrice != null){
+    if(reachedEntry(s, decisionPrice, sinceDate)) return { pnl: computePnl(s, curPrice), mode: 'hypothetical' };
+    return { pnl: null, mode: 'not_reached' };
+  }
+  return { pnl: null, mode: null };
+}
+
+function sumChipPnl(list, res){
+  let total = 0, any = false;
+  const since = (res.run_timestamp || '').slice(0, 10);
+  list.forEach(s => {
+    const p = reconcileChipPnl(s, res.decision_price, since);
+    if(p.pnl != null){ total += p.pnl; any = true; }
+  });
+  return any ? total : null;
+}
+
+// One kept/closed signal, compactly: id, its entry/SL/TP levels, its current
+// status pill, and its PNL (realized, unrealized, or "if entered" for a
+// cancelled order whose entry was later reached). Only the levels it actually
+// carries are shown (a missing SL or TP is dropped rather than printed as a dash).
+function reconcileSignalChip(s, res){
+  const st = computeStatus(s);
+  const levels = [`${t('entry_label')} ${fmtPrice(s.entry_price)}`];
+  if(s.stop_loss != null) levels.push(`${t('sl_label')} ${fmtPrice(s.stop_loss)}`);
+  if(s.price_target != null) levels.push(`${t('tp_label')} ${fmtPrice(s.price_target)}`);
+  const p = reconcileChipPnl(s, res.decision_price, (res.run_timestamp || '').slice(0, 10));
+  let pnlHtml = '';
+  if(p.mode === 'not_reached'){
+    pnlHtml = ` · <span style="color:var(--muted);">${t('pnl_not_reached')}</span>`;
+  } else if(p.pnl != null){
+    const f = formatPnl(p.pnl);
+    const tag = p.mode === 'realized' ? '' : ` <span style="color:var(--muted);">${p.mode === 'unrealized' ? t('pnl_unrealized_tag') : t('pnl_hypothetical_tag')}</span>`;
+    pnlHtml = ` · <span style="color:${f.colour}; font-weight:600;">${f.text}</span>${tag}`;
+  }
+  return `<div class="mono" style="font-size:11px; margin-bottom:2px;">#${s.id} · ${levels.join(' · ')} · <span class="pill pill-${st.cls}">${st.label}</span>${pnlHtml}</div>`;
+}
+
+// A signal with no entry price carries no tradeable level to show, so it's
+// left out of the comparison entirely rather than rendered as "Entry —".
+function reconcileHasLevels(s){ return s.entry_price != null; }
+
+// Side-by-side PNL: what keeping this side is worth vs. what the side the
+// agent closed is (or would be) worth — the direct "was closing the right
+// call?" number. Each side summed at $BET_SIZE per position; a closing line
+// says which side is ahead and by how much.
+function reconcilePnlCompareHtml(kept, closed, res){
+  const keptPnl = sumChipPnl(kept, res);
+  const closedPnl = sumChipPnl(closed, res);
+  if(keptPnl == null && closedPnl == null) return '';
+  const kf = keptPnl != null ? formatPnl(keptPnl) : { text: '—', colour: 'var(--muted)' };
+  const cf = closedPnl != null ? formatPnl(closedPnl) : { text: '—', colour: 'var(--muted)' };
+  let diffHtml = '';
+  if(keptPnl != null && closedPnl != null){
+    // Net result of the decision "keep this side, close the other" vs. the
+    // alternative: positive = keeping won you that much, negative = it lost
+    // you that much (you kept the worse side).
+    const diff = keptPnl - closedPnl;
+    const amt = `$${Math.abs(diff).toFixed(2)}`;
+    if(Math.abs(diff) < 0.005){
+      diffHtml = ` · <span class="pill pill-verdict-early">${t('pnl_even')}</span>`;
+    } else {
+      const win = diff > 0;
+      diffHtml = ` · <span class="pill ${win ? 'pill-verdict-right' : 'pill-verdict-wrong'}">${win ? t('pnl_decision_win', amt) : t('pnl_decision_loss', amt)}</span>`;
+    }
+  }
+  return `<div style="font-size:12px; margin-top:8px;"><span style="color:var(--muted);">${t('reconcile_pnl_compare')}:</span> ${t('reconcile_kept_word')} <span style="color:${kf.colour}; font-weight:600;">${kf.text}</span> <span style="color:var(--muted);">${t('vs_word')}</span> ${t('reconcile_closed_word')} <span style="color:${cf.colour}; font-weight:600;">${cf.text}</span>${diffHtml}</div>`;
+}
+
+function reconcileAssetItemHtml(res){
+  const kept = (res.kept_signal_ids || []).map(signalById).filter(Boolean).filter(reconcileHasLevels);
+  const closed = (res.cancelled_signal_ids || []).map(signalById).filter(Boolean).filter(reconcileHasLevels);
+  const sideLabel = res.winning_side === 'bullish' ? t('side_bullish') : t('side_bearish');
+  const date = escapeHtml(res.generated_at || res.run_timestamp || '');
+  const method = res.method === 'llm' ? t('reconcile_method_llm') : t('reconcile_method_fallback');
+  const reasoning = zhField(res, 'reasoning');
+  const emptyCol = `<div class="mono" style="font-size:11px; color:var(--muted);">—</div>`;
+  return `
+    <div style="padding:12px 0; border-top:1px solid var(--border);">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <span class="mono" style="font-size:11px; color:var(--muted);">${date}</span>
+        <span class="pill pill-side-${res.winning_side}">${t('reconcile_kept_prefix')} ${escapeHtml(sideLabel)}</span>
+        <span class="mono" style="font-size:11px; color:var(--muted);">${method}</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+        <div>
+          <div class="mono" style="font-size:11px; color:var(--muted); margin-bottom:4px;">${t('reconcile_kept_label')}</div>
+          ${kept.map(s => reconcileSignalChip(s, res)).join('') || emptyCol}
+        </div>
+        <div>
+          <div class="mono" style="font-size:11px; color:var(--muted); margin-bottom:4px;">${t('reconcile_closed_label')}</div>
+          ${closed.map(s => reconcileSignalChip(s, res)).join('') || emptyCol}
+        </div>
+      </div>
+      ${reconcilePnlCompareHtml(kept, closed, res)}
+      ${reconcileVerdictHtml(res)}
+      <div style="font-size:12px; color:var(--muted); margin-top:8px;">${escapeHtml(reasoning.text)}${fallbackBadge(reasoning)}</div>
+    </div>
+  `;
+}
+
+function renderReconciliationByAsset(){
+  const list = document.getElementById('reconcileAssetList');
+  const empty = document.getElementById('reconcileAssetEmpty');
+  const all = reconcileAllResolutions();
+  if(!all.length){
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  const byTicker = {};
+  all.forEach(res => { (byTicker[res.ticker] = byTicker[res.ticker] || []).push(res); });
+  const tickers = Object.keys(byTicker).sort();
+  list.innerHTML = tickers.map(tk => {
+    const items = byTicker[tk].slice().sort((a, b) => (b.run_timestamp || '').localeCompare(a.run_timestamp || ''));
+    return `
+      <div class="panel" style="margin-bottom:12px; padding:14px 16px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:2px; flex-wrap:wrap;">
+          <span class="ticker-cell" style="font-weight:700; font-size:15px;">${escapeHtml(tk)}</span>
+          <span class="mono" style="font-size:12px; color:var(--muted);">${t('reconcile_decisions_count', items.length)}</span>
+        </div>
+        ${items.map(reconcileAssetItemHtml).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+// --- Position Sentinel: advisory market-hours alerts ---
+let sentinelData = { active: [], recent_dismissed: [] };
+
+async function loadSentinel(){
+  try{
+    const res = await fetch('/api/sentinel');
+    sentinelData = await res.json();
+    renderSentinel();
+  } catch(e){ console.error(e); }
+}
+
+const SEV_CLASS = { critical: 'crit', warning: 'warn', info: 'info' };
+const SEV_LABEL = { critical: 'sev_critical', warning: 'sev_warning', info: 'sev_info' };
+
+function alertCardHtml(a, dismissed){
+  const msg = zhField(a, 'message');
+  const price = a.current_price != null ? `${t('live_price_label')} ${fmtPrice(a.current_price)}` : '';
+  const pnl = a.pnl_pct != null ? formatPnl(a.pnl_pct * BET_SIZE) : null;
+  const pnlHtml = pnl ? ` · <span class="mono" style="color:${pnl.colour};">${pnl.text}</span>` : '';
+  const meta = [a.team_name ? escapeHtml(a.team_name) : null, a.llm_provider ? escapeHtml(a.llm_provider) : null]
+    .filter(Boolean).join(' · ');
+  return `
+    <div class="alert-card ${SEV_CLASS[a.severity] || 'info'}">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <span class="ticker-cell" style="font-weight:700;">${escapeHtml(a.ticker)}</span>
+        <span class="pill sev-${a.severity}">${t(SEV_LABEL[a.severity] || 'sev_info')}</span>
+        <span class="mono" style="font-size:11px; color:var(--muted);">${escapeHtml(a.created_at || '')}</span>
+        ${meta ? `<span class="mono" style="font-size:11px; color:var(--muted);">${meta}</span>` : ''}
+        ${dismissed ? '' : `<button class="tab dismiss-alert-btn" data-id="${a.id}" style="cursor:pointer; font-size:11px; padding:3px 8px; margin-left:auto;">${t('sentinel_dismiss')}</button>`}
+      </div>
+      <div style="font-size:13px; line-height:1.5;">${escapeHtml(msg.text)}${fallbackBadge(msg)}</div>
+      ${(price || pnlHtml) ? `<div class="mono" style="font-size:11px; color:var(--muted); margin-top:6px;">${price}${pnlHtml}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderSentinel(){
+  const active = sentinelData.active || [];
+  const dismissed = sentinelData.recent_dismissed || [];
+
+  // Nav badge — visible from any tab so a fresh alert is noticed.
+  const badge = document.getElementById('sentinelBadge');
+  if(active.length){ badge.textContent = active.length; badge.style.display = 'inline-block'; }
+  else { badge.style.display = 'none'; }
+
+  const list = document.getElementById('sentinelList');
+  const empty = document.getElementById('sentinelEmpty');
+  if(active.length){
+    empty.style.display = 'none';
+    list.innerHTML = active.map(a => alertCardHtml(a, false)).join('');
+    list.querySelectorAll('.dismiss-alert-btn').forEach(btn => {
+      btn.addEventListener('click', () => dismissAlert(parseInt(btn.dataset.id, 10)));
+    });
+  } else {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+  }
+
+  const dWrap = document.getElementById('sentinelDismissedWrap');
+  if(dismissed.length){
+    dWrap.style.display = 'block';
+    document.getElementById('sentinelDismissedList').innerHTML = dismissed.map(a => alertCardHtml(a, true)).join('');
+  } else {
+    dWrap.style.display = 'none';
+  }
+}
+
+async function dismissAlert(id){
+  try{
+    const res = await fetch(`/api/sentinel/${id}/dismiss`, { method: 'POST' });
+    if(!res.ok){ const d = await res.json(); alert(d.error || t('sentinel_dismiss_failed')); return; }
+    loadSentinel();
+  } catch(e){ console.error(e); alert(t('sentinel_dismiss_failed')); }
+}
+
+document.getElementById('runSentinelBtn').addEventListener('click', () => startJob('sentinel', {}));
+
+document.getElementById('optHistoryTeamFilter').addEventListener('change', renderOptimizationHistory);
+document.getElementById('optHistoryLlmFilter').addEventListener('change', renderOptimizationHistory);
 
 function teamSignalRows(teamKey){
   return allRows.filter(r => (r.team_name || '__default__') === teamKey);
@@ -1479,18 +2592,137 @@ function renderReport(){
   renderActivityFeed(document.getElementById('activity-report'), allRows);
 }
 
+// On-demand job runner: fetch_signals.py / check_outcomes.py /
+// run_optimization.py, triggered from a button and run as a background
+// subprocess by dashboard.py (see /api/jobs/*). Polled every 4s regardless
+// of whether *this* browser started the job — so if another user on the
+// LAN kicks one off, everyone sees the same status and their buttons
+// disable too, rather than racing to start a second one.
+let lastJobState = null, jobWasRunning = false;
+
+function jobLabel(job){
+  return {
+    fetch: t('job_fetch'), check_outcomes: t('job_check_outcomes'),
+    optimize: t('job_optimize'), reconcile: t('job_reconcile'), sentinel: t('job_sentinel'),
+  }[job] || job;
+}
+
+function setRunButtonsDisabled(disabled){
+  ['runFetchBtn', 'checkOutcomesBtn', 'runOptimizeBtn', 'runReconcileBtn', 'runSentinelBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.disabled = disabled;
+  });
+}
+
+function renderJobStatus(state){
+  lastJobState = state;
+  const bar = document.getElementById('jobStatusBar');
+  const text = document.getElementById('jobStatusText');
+  const logEl = document.getElementById('jobLogTail');
+  if(state.running){
+    bar.style.display = 'flex';
+    text.textContent = t('job_running', jobLabel(state.job), state.started_at || '');
+  } else if(state.job){
+    bar.style.display = 'flex';
+    text.textContent = state.returncode === 0 ? t('job_done', jobLabel(state.job)) : t('job_failed', jobLabel(state.job));
+  } else {
+    bar.style.display = 'none';
+  }
+  setRunButtonsDisabled(state.running);
+  logEl.textContent = state.log_tail || '';
+}
+
+async function pollJobStatus(){
+  try{
+    const res = await fetch('/api/jobs/status');
+    const state = await res.json();
+    renderJobStatus(state);
+    if(jobWasRunning && !state.running){
+      loadData(); loadTeam(); loadTeams(); loadAssets(); loadOptimizationHistory();
+      loadReconciliationHistory(); loadSentinel(); loadPriceHistory().then(() => render(allRows));
+    }
+    jobWasRunning = state.running;
+  } catch(e){ console.error(e); }
+}
+
+async function startJob(job, params){
+  try{
+    const res = await fetch('/api/jobs/run', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({job, ...params}),
+    });
+    const data = await res.json();
+    if(!res.ok){ alert(data.error || 'Failed to start job'); return; }
+    pollJobStatus();
+  } catch(e){ console.error(e); alert('Failed to start job'); }
+}
+
+// Shared by the Run New Analysis and Run Optimization Now LLM override
+// fields — three optional text inputs (id prefix + LlmProviderInput/
+// DeepModelInput/QuickModelInput), all blank by default meaning "use
+// tradingagents.default_config.DEFAULT_CONFIG unchanged."
+function readLlmOverride(prefix){
+  return {
+    llm_provider: document.getElementById(`${prefix}LlmProviderInput`).value.trim() || undefined,
+    deep_model: document.getElementById(`${prefix}DeepModelInput`).value.trim() || undefined,
+    quick_model: document.getElementById(`${prefix}QuickModelInput`).value.trim() || undefined,
+  };
+}
+
+document.getElementById('runFetchBtn').addEventListener('click', () => {
+  const tickers = document.getElementById('fetchTickersInput').value.trim();
+  if(!tickers){ alert(t('tickers_required')); return; }
+  const teamVal = document.getElementById('fetchTeamSelect').value;
+  startJob('fetch', {
+    tickers, team: teamVal === '__default__' ? undefined : teamVal,
+    ...readLlmOverride('fetch'),
+  });
+});
+document.getElementById('checkOutcomesBtn').addEventListener('click', () => startJob('check_outcomes', {}));
+document.getElementById('runOptimizeBtn').addEventListener('click', () => {
+  const teamVal = document.getElementById('optHistoryTeamFilter').value;
+  startJob('optimize', {
+    team: (teamVal && teamVal !== '__default__') ? teamVal : undefined,
+    ...readLlmOverride('opt'),
+  });
+});
+document.getElementById('runReconcileBtn').addEventListener('click', () => {
+  startJob('reconcile', readLlmOverride('reconcile'));
+});
+document.getElementById('jobLogToggle').addEventListener('click', () => {
+  const el = document.getElementById('jobLogTail');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+});
+
 // Static chrome first so labels are in the right language before any data
 // arrives. Prices on first paint so the Price column isn't empty on arrival.
 // The 30s poll re-reads signals.db (cheap); live prices stay manual after
 // this, since each refresh hits yfinance once per ticker. Team/Asset are
 // cheap reads too — refreshed on the same interval so a background
 // run_optimization.py / run_screening.py shows up without a manual reload.
+// Job status polls faster (4s) since it's the one thing users actively
+// watch progress on.
 applyStaticI18n();
-loadData().then(refreshLivePrices);
+// Price history loads before the first render so the Performance chart's
+// unrealized reconstruction is correct from the very first paint, not just
+// from the next poll onward.
+loadPriceHistory().then(() => loadData().then(refreshLivePrices));
 loadTeam();
 loadTeams();
 loadAssets();
-setInterval(() => { loadData(); loadTeam(); loadTeams(); loadAssets(); }, 30000);
+loadOptimizationHistory();
+loadReconciliationHistory();
+loadSentinel();
+pollJobStatus();
+setInterval(() => {
+  loadData(); loadTeam(); loadTeams(); loadAssets(); loadOptimizationHistory(); loadReconciliationHistory(); loadSentinel();
+  // Self-heal a failed price-history load (e.g. the server was restarting when
+  // the page opened). Without this the Performance chart stays stuck on
+  // realized-only for the whole session — see loadPriceHistory.
+  if(!priceHistoryLoaded) loadPriceHistory().then(() => render(allRows));
+}, 30000);
+setInterval(pollJobStatus, 4000);
 </script>
 </body>
 </html>

@@ -2,6 +2,9 @@ __pycache__/
 *.pyc
 .env
 *.db
+# Timestamped DB snapshots (e.g. signals.db.bak-20260720132542) — *.db doesn't
+# match these, and they're multi-MB local backups, never source.
+*.db.bak-*
 venv/
 .venv/
 *.egg-info/

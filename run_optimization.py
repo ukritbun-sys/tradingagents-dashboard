@@ -14,6 +14,7 @@ Usage:
     python run_optimization.py --min-samples 3
     python run_optimization.py --db signals.db
     python run_optimization.py --team "Momentum Desk"
+    python run_optimization.py --llm-provider kimi --deep-model kimi-k2.5 --quick-model kimi-k2.5
 
 Prereqs:
     - You've already run `pip install .` inside your TradingAgents clone
@@ -29,7 +30,7 @@ import argparse
 import sys
 from datetime import datetime
 
-from db import fetch_signal_keys_for_team, fetch_team_def, init_db, save_team_review
+from db import fetch_signal_keys, fetch_team_def, init_db, save_team_review
 from translate import translate_to_chinese
 
 try:
@@ -69,6 +70,16 @@ def parse_args():
         "build one in the dashboard's AI Trader tab). Omit for the system-wide review "
         "across every resolved decision, regardless of team.",
     )
+    p.add_argument(
+        "--llm-provider", default=None,
+        help="Override tradingagents.default_config.DEFAULT_CONFIG's llm_provider for this "
+        "run — used both to do the grading itself and, combined with --team if given, to "
+        "scope the review to only signals logged under this same provider (so 'review Kimi's "
+        "decisions' doesn't get diluted with another provider's runs). Needs that provider's "
+        "API key set — see tradingagents/llm_clients/api_key_env.py. Omit to use the default.",
+    )
+    p.add_argument("--deep-model", default=None, help="Override deep_think_llm for this run only.")
+    p.add_argument("--quick-model", default=None, help="Override quick_think_llm for this run only.")
     return p.parse_args()
 
 
@@ -76,19 +87,26 @@ def main():
     args = parse_args()
     init_db(args.db)
 
+    if args.team and fetch_team_def(args.db, args.team) is None:
+        sys.exit(
+            f"No team named '{args.team}'. Build it first in the dashboard's "
+            "AI Trader tab, then try again."
+        )
+
     allowed_keys = None
-    if args.team:
-        if fetch_team_def(args.db, args.team) is None:
-            sys.exit(
-                f"No team named '{args.team}'. Build it first in the dashboard's "
-                "AI Trader tab, then try again."
-            )
-        allowed_keys = fetch_signal_keys_for_team(args.db, args.team)
+    if args.team or args.llm_provider:
+        allowed_keys = fetch_signal_keys(args.db, team_name=args.team, llm_provider=args.llm_provider)
         if not allowed_keys:
-            print(f"No signals logged for team '{args.team}' yet — every role will report "
-                  "insufficient data. Run fetch_signals.py --team first.")
+            print("No matching signals logged yet — every role will report insufficient "
+                  "data. Run fetch_signals.py with the same --team/--llm-provider first.")
 
     config = DEFAULT_CONFIG.copy()
+    if args.llm_provider:
+        config["llm_provider"] = args.llm_provider
+    if args.deep_model:
+        config["deep_think_llm"] = args.deep_model
+    if args.quick_model:
+        config["quick_think_llm"] = args.quick_model
     ta = TradingAgentsGraph(debug=False, config=config)
 
     print("Reviewing team performance from resolved decisions...")
@@ -128,6 +146,9 @@ def main():
         grades=grades,
         overall_notes_zh=zh.get("overall_notes"),
         team_name=args.team,
+        llm_provider=config["llm_provider"],
+        deep_model=config["deep_think_llm"],
+        quick_model=config["quick_think_llm"],
     )
 
     if review.grades:

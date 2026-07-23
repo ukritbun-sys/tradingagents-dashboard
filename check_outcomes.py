@@ -32,6 +32,11 @@ target level were crossed within the same trading day, we can't know which
 happened first — this script conservatively records it as a loss in that
 case, rather than assuming the better outcome.
 
+Every run also backfills the daily_prices table (see _backfill_price_history)
+with the daily closes for every real signal's tracking window — this is what
+lets the dashboard's Performance chart reconstruct what a position's
+unrealized PNL actually was on a past day, not just today.
+
 Usage:
     python check_outcomes.py
     python check_outcomes.py --db signals.db
@@ -41,7 +46,7 @@ import sqlite3
 from contextlib import closing
 from datetime import date, datetime
 
-from db import init_db
+from db import init_db, save_daily_prices
 
 BULLISH = {"Buy", "Overweight"}
 BEARISH = {"Sell", "Underweight"}
@@ -96,6 +101,60 @@ def _find_outcome_day(hist, bullish: bool, stop_loss, price_target):
     return None
 
 
+def _backfill_price_history(db_path: str) -> None:
+    """Persist daily closes for every real (trackable) signal's tracking
+    window — entered_at (or trade_date, if never entered) through settled_at
+    (or today, if still open) — into the daily_prices table.
+
+    This is what lets the dashboard reconstruct what a position's unrealized
+    PNL actually was on a past day, not just its live price today. Runs on
+    every check_outcomes.py call (not gated on outcome IS NULL like the
+    settlement logic above) so it also backfills signals that were already
+    settled before this feature existed — their open-period prices were
+    never captured, and settlement alone doesn't tell you the path it took
+    to get there. Safe and cheap to re-run: one yfinance call per ticker
+    (not per signal), and save_daily_prices() upserts.
+    """
+    with closing(sqlite3.connect(db_path)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            """
+            SELECT ticker, trade_date, entered_at, settled_at
+            FROM signals
+            WHERE rating != 'Hold' AND entry_price IS NOT NULL
+              AND (stop_loss IS NOT NULL OR price_target IS NOT NULL)
+            """
+        ).fetchall()
+
+    if not rows:
+        return
+
+    today = date.today().isoformat()
+    windows: dict[str, list[str]] = {}
+    for r in rows:
+        start = r["entered_at"] or r["trade_date"]
+        end = r["settled_at"] or today
+        if r["ticker"] not in windows:
+            windows[r["ticker"]] = [start, end]
+        else:
+            windows[r["ticker"]][0] = min(windows[r["ticker"]][0], start)
+            windows[r["ticker"]][1] = max(windows[r["ticker"]][1], end)
+
+    saved_days = 0
+    for ticker, (start, _end) in windows.items():
+        # _fetch_history always runs through today regardless of the window's
+        # own end — a settled trade's tail end is irrelevant, but harmless to
+        # over-fetch; the reconstruction logic only ever reads the dates it needs.
+        hist = _fetch_history(ticker, start)
+        if hist is None:
+            continue
+        prices = {ts.strftime("%Y-%m-%d"): float(row["Close"]) for ts, row in hist.iterrows()}
+        save_daily_prices(db_path, ticker, prices)
+        saved_days += len(prices)
+
+    print(f"  Backfilled {saved_days} daily close(s) across {len(windows)} ticker(s) for the portfolio history chart.")
+
+
 def main(db_path: str = "signals.db") -> None:
     init_db(db_path)
     with closing(sqlite3.connect(db_path)) as conn:
@@ -113,6 +172,7 @@ def main(db_path: str = "signals.db") -> None:
 
         if not open_rows:
             print("No open, trackable signals to check.")
+            _backfill_price_history(db_path)
             return
 
         settled = 0
@@ -190,6 +250,8 @@ def main(db_path: str = "signals.db") -> None:
         conn.commit()
         print(f"\nChecked {len(open_rows)} open signal(s): {entered} newly entered, "
               f"{settled} newly settled, {expired} newly expired.")
+
+    _backfill_price_history(db_path)
 
 
 if __name__ == "__main__":
